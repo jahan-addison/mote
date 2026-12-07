@@ -95,11 +95,23 @@ constexpr void integrate_velocity(Body& body, float dt)
 }
 
 /**
- * @brief Check if an arbiter has a sensor, which the solver skips
+ * @brief Check if a body is immovable and solid, such as a wall
  */
-constexpr bool has_sensor(Arbiter const& arbiter)
+constexpr bool is_static(Body const& body)
 {
-    return arbiter.body1->is_sensor or arbiter.body2->is_sensor;
+    return body.inv_mass == 0.0f and not body.is_sensor and
+           not body.is_kinematic;
+}
+
+/**
+ * @brief Check if the solver can push a body of an arbiter
+ */
+constexpr bool is_solvable(Arbiter const& arbiter)
+{
+    Body const& body1 = *arbiter.body1;
+    Body const& body2 = *arbiter.body2;
+    return not body1.is_sensor and not body2.is_sensor and
+           (body1.inv_mass > 0.0f or body2.inv_mass > 0.0f);
 }
 
 } // namespace detail
@@ -173,7 +185,7 @@ class World
             detail::integrate_forces(*body, gravity, dt);
 
         for (auto& arbiter : arbiters)
-            if (not detail::has_sensor(arbiter))
+            if (detail::is_solvable(arbiter))
                 pre_step(arbiter, settings, inv_dt);
 
         for (auto* joint : joints)
@@ -181,7 +193,7 @@ class World
 
         for (int i = 0; i < settings.iterations; ++i) {
             for (auto& arbiter : arbiters)
-                if (not detail::has_sensor(arbiter))
+                if (detail::is_solvable(arbiter))
                     apply_impulse(arbiter, settings);
 
             for (auto* joint : joints)
@@ -206,13 +218,10 @@ class World
 
         for (std::size_t i = 0; i < bodies.size(); ++i) {
             Body& bi = *bodies[i];
-            bool i_is_static = bi.inv_mass == 0.0f and not bi.is_sensor and
-                               not bi.is_kinematic;
-
             for (std::size_t j = i + 1; j < bodies.size(); ++j) {
                 Body& bj = *bodies[j];
 
-                if (i_is_static and bj.inv_mass == 0.0f and not bj.is_sensor)
+                if (detail::is_static(bi) and detail::is_static(bj))
                     continue;
 
                 Body_Pair pair = make_body_pair(bi, bj);

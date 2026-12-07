@@ -12,6 +12,8 @@
 #include <thud/math.h>
 #include <thud/world.h>
 
+#include <array>
+
 // A dynamic box falling toward a static floor.
 struct World_Fixture
 {
@@ -255,4 +257,49 @@ TEST_CASE("world.h: World::step - dynamic box does not sink through "
     float floor_top = floor.position.y + 0.25f;
     CHECK(box_bottom >=
           floor_top - 0.1f); // 0.1 tolerance for allowed penetration
+}
+
+TEST_CASE("world.h: World::step keeps the velocity of two kinematic bodies")
+{
+    thud::World<> world({ 0.0f, -10.0f });
+
+    thud::Body a, b;
+    a.is_kinematic = true;
+    a.position = { -0.9f, 0.0f };
+    a.velocity = { 1.0f, 0.0f };
+    b.is_kinematic = true;
+
+    world.add(a);
+    world.add(b);
+    world.step(1.0f / 60.0f);
+
+    CHECK(world.arbiters.size() == 1);
+    CHECK(a.velocity.x == 1.0f);
+    CHECK(a.position.x == doctest::Approx(-0.9f + 1.0f / 60.0f));
+    CHECK(b.position.x == 0.0f);
+}
+
+TEST_CASE("world.h: World::step finds a kinematic body and a wall in any order")
+{
+    for (bool wall_first : { true, false }) {
+        CAPTURE(wall_first);
+        thud::World<> world({ 0.0f, -10.0f });
+
+        thud::Body wall, bullet;
+        bullet.is_kinematic = true;
+        bullet.position = { -0.9f, 0.0f };
+        bullet.velocity = { 1.0f, 0.0f };
+
+        if (wall_first)
+            world.add(wall);
+        world.add(bullet);
+        if (not wall_first)
+            world.add(wall);
+        world.step(1.0f / 60.0f);
+
+        CHECK(world.arbiters.size() == 1);
+        CHECK(bullet.velocity.x == 1.0f);
+        CHECK(bullet.position.x == doctest::Approx(-0.9f + 1.0f / 60.0f));
+        CHECK(wall.position.x == 0.0f);
+    }
 }
