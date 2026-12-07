@@ -52,7 +52,7 @@ What's different in thud:
 * **No heap allocation** - `std::vector` and `std::map` are replaced with fixed-capacity storage, sized by the template parameters of `World`
 * **Sensors** - non-solid bodies that detect overlaps, see [Sensors](#sensors)
 * **Kinematic bodies** - bodies that move by their velocity only, such as bullets
-* **Removing bodies** - `World::remove` removes a single body and its contacts, such as a bullet that left the screen
+* **Removing bodies** - `World::remove` removes a single body with its contacts and joints, such as a bullet that left the screen
 * **Two-stage broad phase** - most pairs of bodies are rejected before the full collision test, see [Broad phase](#broad-phase)
 * **Solver settings** - each world has its settings, rather than one set for the whole program
 
@@ -138,7 +138,7 @@ world.add(box);
 world.step(1.0f / 60.0f);
 ```
 
-`add` returns `false` when the world is full.
+`add` returns `false` when the world is full. When there are more contacts than the world has room for, the rest are dropped, and `dropped_arbiters()` is how many.
 
 **Note**: Use a fixed timestep, such as `1/60`. With a variable timestep, objects can tunnel through thin walls at low frame rates.
 
@@ -154,17 +154,17 @@ Each `step` has 5 stages:
 5. integrate velocity  move the bodies, and clear their forces
 ```
 
-After a step, `arbiters` has each pair of bodies in contact:
+After a step, `arbiters()` has each pair of bodies in contact:
 
 ```cpp
-for (auto const& arbiter : world.arbiters) {
+for (auto const& arbiter : world.arbiters()) {
     // arbiter.body1 and arbiter.body2 are the bodies that touch
     // arbiter.num_contacts is 1 or 2
     // arbiter.contacts[0].normal is the direction from body1 to body2
 }
 ```
 
-Use `remove` for a single body, or `clear` to remove everything when changing scenes:
+Use `remove` for a single body, which also removes its joints, or `clear` to remove everything when changing scenes:
 
 ```cpp
 world.remove(box);
@@ -189,11 +189,10 @@ There are 3 more settings, which are on by default and useful to turn off while 
 
 A `Joint` pins two bodies together at a point in the world, so they can swing but not drift apart.
 
-Call `set` with the bodies and the anchor point, then add the joint to the world:
+Create one with the bodies and the anchor point, then add the joint to the world after its bodies:
 
 ```cpp
-thud::Joint hinge;
-hinge.set(floor, box, { 0.0f, 1.0f }); // pinned at (0, 1)
+thud::Joint hinge(floor, box, { 0.0f, 1.0f }); // pinned at (0, 1)
 world.add(hinge);
 ```
 
@@ -209,7 +208,7 @@ hinge.softness = 0.01f;
 
 ## Sensors
 
-A sensor is a non-solid body that detects overlaps. Other bodies pass through it freely, but the overlap is still in `world.arbiters`.
+A sensor is a non-solid body that detects overlaps. Other bodies pass through it freely, but the overlap is still in `world.arbiters()`.
 
 ```cpp
 thud::Body coin;
@@ -221,7 +220,7 @@ world.add(coin);
 Then, after each step:
 
 ```cpp
-for (auto const& arbiter : world.arbiters)
+for (auto const& arbiter : world.arbiters())
     if (arbiter.body1 == &coin or arbiter.body2 == &coin)
         collected = true;
 ```

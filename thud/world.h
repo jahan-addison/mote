@@ -49,7 +49,7 @@
  *    world.add(box);
  *    world.step(1.0f / 60.0f);
  *
- *    world.arbiters.empty(); // false once the box lands
+ *    world.arbiters().empty(); // false once the box lands
  *
  ****************************************************************************/
 
@@ -104,7 +104,7 @@ constexpr bool is_static(Body const& body)
 }
 
 /**
- * @brief Check if the solver can push a body of an arbiter
+ * @brief Check if the solver can push an arbiter's bodies apart
  */
 constexpr bool is_solvable(Arbiter const& arbiter)
 {
@@ -112,6 +112,15 @@ constexpr bool is_solvable(Arbiter const& arbiter)
     Body const& body2 = *arbiter.body2;
     return not body1.is_sensor and not body2.is_sensor and
            (body1.shape.inv_mass() > 0.0f or body2.shape.inv_mass() > 0.0f);
+}
+
+/**
+ * @brief Check if the solver can pull a joint's bodies together
+ */
+constexpr bool is_solvable(Joint const& joint)
+{
+    return joint.body1.shape.inv_mass() > 0.0f or
+           joint.body2.shape.inv_mass() > 0.0f;
 }
 
 } // namespace detail
@@ -132,31 +141,71 @@ class World
     }
 
   public:
-    /**
-     * @brief Add a body, or return false if the world is full
-     */
-    bool add(Body& body) { return bodies.push_back(&body); }
+    using Arbiters = Static_Vector<Arbiter, Max_Arbiters>;
+    using Bodies = Static_Vector<Body*, Max_Bodies>;
+    using Joints = Static_Vector<Joint*, Max_Joints>;
+
+  public:
+    // contacts, in the order their bodies were added
+    Arbiters const& arbiters() const { return arbiters_; }
+    Bodies const& bodies() const { return bodies_; }
+    Joints const& joints() const { return joints_; }
 
     /**
-     * @brief Add a joint, or return false if the world is full
+     * @brief Get the number of contacts in the last step that did not fit
      */
-    bool add(Joint& joint) { return joints.push_back(&joint); }
+    std::size_t dropped_arbiters() const { return dropped_arbiters_; }
 
+  public:
     /**
-     * @brief Remove a body and its contacts
+     * @brief Add a body, or return false if the world is full or already has it
      */
-    void remove(Body const& body)
+    bool add(Body& body)
     {
-        auto it = std::find(bodies.begin(), bodies.end(), &body);
-        if (it != bodies.end())
-            bodies.erase(it);
+        return not contains(bodies_, body) and bodies_.push_back(&body);
+    }
 
-        for (auto arbiter = arbiters.begin(); arbiter != arbiters.end();) {
-            if (arbiter->body1 == &body or arbiter->body2 == &body)
-                arbiter = arbiters.erase(arbiter);
-            else
-                ++arbiter;
-        }
+    /**
+     * @brief Add a joint, or return false if the world is full, already has it,
+     * or does not have its bodies
+     */
+    bool add(Joint& joint)
+    {
+        return not contains(joints_, joint) and
+               contains(bodies_, joint.body1) and
+               contains(bodies_, joint.body2) and joints_.push_back(&joint);
+    }
+
+    /**
+     * @brief Remove a body with its contacts and joints, or return false if the
+     * world does not have it
+     */
+    bool remove(Body const& body)
+    {
+        auto it = std::find(bodies_.begin(), bodies_.end(), &body);
+        if (it == bodies_.end())
+            return false;
+        bodies_.erase(it);
+
+        erase_if(arbiters_, [&](Arbiter const& arbiter) {
+            return arbiter.body1 == &body or arbiter.body2 == &body;
+        });
+        erase_if(joints_, [&](Joint const* joint) {
+            return &joint->body1 == &body or &joint->body2 == &body;
+        });
+        return true;
+    }
+
+    /**
+     * @brief Remove a joint, or return false if the world does not have it
+     */
+    bool remove(Joint const& joint)
+    {
+        auto it = std::find(joints_.begin(), joints_.end(), &joint);
+        if (it == joints_.end())
+            return false;
+        joints_.erase(it);
+        return true;
     }
 
     /**
@@ -164,9 +213,10 @@ class World
      */
     void clear()
     {
-        bodies.clear();
-        joints.clear();
-        arbiters.clear();
+        bodies_.clear();
+        joints_.clear();
+        arbiters_.clear();
+        dropped_arbiters_ = 0;
     }
 
     /**
@@ -181,27 +231,53 @@ class World
 
         broad_phase();
 
-        for (auto* body : bodies)
+        for (auto* body : bodies_)
             detail::integrate_forces(*body, gravity, dt);
 
-        for (auto& arbiter : arbiters)
+        for (auto& arbiter : arbiters_)
             if (detail::is_solvable(arbiter))
                 pre_step(arbiter, settings, inv_dt);
 
-        for (auto* joint : joints)
-            pre_step(*joint, settings, inv_dt);
+        for (auto* joint : joints_)
+            if (detail::is_solvable(*joint))
+                pre_step(*joint, settings, inv_dt);
 
         for (int i = 0; i < settings.iterations; ++i) {
-            for (auto& arbiter : arbiters)
+            for (auto& arbiter : arbiters_)
                 if (detail::is_solvable(arbiter))
                     apply_impulse(arbiter, settings);
 
-            for (auto* joint : joints)
-                apply_impulse(*joint);
+            for (auto* joint : joints_)
+                if (detail::is_solvable(*joint))
+                    apply_impulse(*joint);
         }
 
-        for (auto* body : bodies)
+        for (auto* body : bodies_)
             detail::integrate_velocity(*body, dt);
+    }
+
+  public:
+    Vec2 gravity;
+    Settings settings;
+
+  private:
+    /**
+     * @brief Check if a list has a body or a joint
+     */
+    template<typename List, typename T>
+    static bool contains(List const& list, T const& value)
+    {
+        return std::find(list.begin(), list.end(), &value) != list.end();
+    }
+
+    /**
+     * @brief Erase each value of a list that satisfies a predicate
+     */
+    template<typename List, typename Predicate>
+    static void erase_if(List& list, Predicate predicate)
+    {
+        for (auto it = list.begin(); it != list.end();)
+            it = predicate(*it) ? list.erase(it) : it + 1;
     }
 
     /**
@@ -217,39 +293,28 @@ class World
     void broad_phase()
     {
         std::array<Vec2, Max_Bodies> extents;
-        for (std::size_t i = 0; i < bodies.size(); ++i)
-            extents[i] = detail::get_extents(*bodies[i]);
+        for (std::size_t i = 0; i < bodies_.size(); ++i)
+            extents[i] = detail::get_extents(*bodies_[i]);
 
-        auto it = arbiters.begin();
+        auto it = arbiters_.begin();
+        dropped_arbiters_ = 0;
 
-        for (std::size_t i = 0; i < bodies.size(); ++i)
-            for (std::size_t j = i + 1; j < bodies.size(); ++j) {
-                Body& body1 = *bodies[i];
-                Body& body2 = *bodies[j];
+        for (std::size_t i = 0; i < bodies_.size(); ++i)
+            for (std::size_t j = i + 1; j < bodies_.size(); ++j) {
+                Body& body1 = *bodies_[i];
+                Body& body2 = *bodies_[j];
 
-                bool near = not(detail::is_static(body1) and
-                                detail::is_static(body2)) and
-                            std::fabs(body2.position.x - body1.position.x) <=
-                                extents[i].x + extents[j].x and
-                            std::fabs(body2.position.y - body1.position.y) <=
-                                extents[i].y + extents[j].y;
+                bool overlap = not(detail::is_static(body1) and
+                                   detail::is_static(body2)) and
+                               std::fabs(body2.position.x - body1.position.x) <=
+                                   extents[i].x + extents[j].x and
+                               std::fabs(body2.position.y - body1.position.y) <=
+                                   extents[i].y + extents[j].y;
 
-                it = near ? update_arbiter(it, make_arbiter(body1, body2))
-                          : erase_arbiter(it, body1, body2);
+                it = overlap ? update_arbiter(it, make_arbiter(body1, body2))
+                             : erase_arbiter(it, body1, body2);
             }
     }
-
-  public:
-    // bodies that touch, in the order they were added
-    Static_Vector<Arbiter, Max_Arbiters> arbiters;
-    Static_Vector<Body*, Max_Bodies> bodies;
-    Static_Vector<Joint*, Max_Joints> joints;
-
-    Vec2 gravity;
-    Settings settings;
-
-  private:
-    using Arbiters = Static_Vector<Arbiter, Max_Arbiters>;
 
     /**
      * @brief Check if a position is the arbiter of two bodies
@@ -258,7 +323,7 @@ class World
         Body const& body1,
         Body const& body2) const
     {
-        return it != arbiters.end() and it->body1 == &body1 and
+        return it != arbiters_.end() and it->body1 == &body1 and
                it->body2 == &body2;
     }
 
@@ -270,7 +335,7 @@ class World
         Body const& body1,
         Body const& body2)
     {
-        return is_arbiter_of(it, body1, body2) ? arbiters.erase(it) : it;
+        return is_arbiter_of(it, body1, body2) ? arbiters_.erase(it) : it;
     }
 
     /**
@@ -289,8 +354,18 @@ class World
             return it + 1;
         }
 
-        return arbiters.insert(it, arbiter) ? it + 1 : it;
+        if (arbiters_.insert(it, arbiter))
+            return it + 1;
+
+        ++dropped_arbiters_;
+        return it;
     }
+
+  private:
+    Arbiters arbiters_;
+    Bodies bodies_;
+    Joints joints_;
+    std::size_t dropped_arbiters_{ 0 };
 };
 
 } // namespace thud

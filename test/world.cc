@@ -47,7 +47,7 @@ TEST_CASE("world.h: World::add registers bodies")
     thud::Body a, b;
     world.add(a);
     world.add(b);
-    CHECK(world.bodies.size() == 2);
+    CHECK(world.bodies().size() == 2);
 }
 
 TEST_CASE("world.h: World::add registers joints")
@@ -65,10 +65,9 @@ TEST_CASE("world.h: World::add registers joints")
     b.position = { 2.0f, 0.0f };
     world.add(a);
     world.add(b);
-    thud::Joint j;
-    j.set(a, b, { 1.0f, 0.0f });
+    thud::Joint j(a, b, { 1.0f, 0.0f });
     world.add(j);
-    CHECK(world.joints.size() == 1);
+    CHECK(world.joints().size() == 1);
 }
 
 TEST_CASE("world.h: World::clear empties bodies, joints, and arbiters")
@@ -90,13 +89,13 @@ TEST_CASE("world.h: World::clear empties bodies, joints, and arbiters")
     world.add(a);
     world.add(b);
     world.step(1.0f / 60.0f); // produces at least one arbiter
-    REQUIRE(!world.arbiters.empty());
+    REQUIRE(!world.arbiters().empty());
 
     world.clear();
 
-    CHECK(world.bodies.empty());
-    CHECK(world.joints.empty());
-    CHECK(world.arbiters.empty());
+    CHECK(world.bodies().empty());
+    CHECK(world.joints().empty());
+    CHECK(world.arbiters().empty());
 }
 
 TEST_CASE_FIXTURE(World_Fixture,
@@ -165,7 +164,7 @@ TEST_CASE_FIXTURE(World_Fixture,
     CHECK(floor.velocity.y == 0.0f);
 }
 
-TEST_CASE("world.h: World::broad_phase produces arbiter for "
+TEST_CASE("world.h: World::step produces arbiter for "
           "overlapping bodies")
 {
     thud::World<> world({ 0.0f, -10.0f }, { 10 });
@@ -185,12 +184,12 @@ TEST_CASE("world.h: World::broad_phase produces arbiter for "
 
     world.add(a);
     world.add(b);
-    world.broad_phase();
+    world.step(0.0f);
 
-    CHECK(!world.arbiters.empty());
+    CHECK(!world.arbiters().empty());
 }
 
-TEST_CASE("world.h: World::broad_phase skips two static bodies")
+TEST_CASE("world.h: World::step skips two static bodies")
 {
     thud::World<> world({ 0.0f, -10.0f }, { 10 });
 
@@ -203,12 +202,12 @@ TEST_CASE("world.h: World::broad_phase skips two static bodies")
 
     world.add(wall);
     world.add(floor);
-    world.broad_phase();
+    world.step(0.0f);
 
-    CHECK(world.arbiters.empty());
+    CHECK(world.arbiters().empty());
 }
 
-TEST_CASE("world.h: World::broad_phase removes arbiter when bodies separate")
+TEST_CASE("world.h: World::step removes arbiter when bodies separate")
 {
     thud::World<> world({ 0.0f, 0.0f }, { 10 }); // no gravity
 
@@ -226,14 +225,14 @@ TEST_CASE("world.h: World::broad_phase removes arbiter when bodies separate")
 
     world.add(a);
     world.add(b);
-    world.broad_phase();
-    REQUIRE(!world.arbiters.empty());
+    world.step(0.0f);
+    REQUIRE(!world.arbiters().empty());
 
     // move b far away
     b.position = { 100.0f, 0.0f };
-    world.broad_phase();
+    world.step(0.0f);
 
-    CHECK(world.arbiters.empty());
+    CHECK(world.arbiters().empty());
 }
 
 TEST_CASE("world.h: World::step produces arbiters when bodies collide")
@@ -258,7 +257,7 @@ TEST_CASE("world.h: World::step produces arbiters when bodies collide")
     world.add(box);
     world.step(1.0f / 60.0f);
 
-    CHECK(!world.arbiters.empty());
+    CHECK(!world.arbiters().empty());
 }
 
 TEST_CASE("world.h: World::step - dynamic box does not sink through "
@@ -307,7 +306,7 @@ TEST_CASE("world.h: World::step keeps the velocity of two kinematic bodies")
     world.add(b);
     world.step(1.0f / 60.0f);
 
-    CHECK(world.arbiters.size() == 1);
+    CHECK(world.arbiters().size() == 1);
     CHECK(a.velocity.x == 1.0f);
     CHECK(a.position.x == doctest::Approx(-0.9f + 1.0f / 60.0f));
     CHECK(b.position.x == 0.0f);
@@ -331,7 +330,7 @@ TEST_CASE("world.h: World::step finds a kinematic body and a wall in any order")
             world.add(wall);
         world.step(1.0f / 60.0f);
 
-        CHECK(world.arbiters.size() == 1);
+        CHECK(world.arbiters().size() == 1);
         CHECK(bullet.velocity.x == 1.0f);
         CHECK(bullet.position.x == doctest::Approx(-0.9f + 1.0f / 60.0f));
         CHECK(wall.position.x == 0.0f);
@@ -375,4 +374,158 @@ TEST_CASE("world.h: World::step does not depend on the address of a body")
     CHECK(forwards.position.x == backwards.position.x);
     CHECK(forwards.position.y == backwards.position.y);
     CHECK(forwards.rotation == backwards.rotation);
+}
+
+TEST_CASE("world.h: World::add returns false when the world is full")
+{
+    thud::World<2, 1, 1> world({ 0.0f, 0.0f });
+    thud::Body a({ 1.0f, 1.0f }, 1.0f);
+    thud::Body b;
+    thud::Body c;
+    thud::Joint j(a, b, { 0.0f, 0.0f });
+    thud::Joint k(a, b, { 1.0f, 0.0f });
+
+    CHECK(world.add(a));
+    CHECK(world.add(b));
+    CHECK_FALSE(world.add(c));
+    CHECK(world.add(j));
+    CHECK_FALSE(world.add(k));
+    CHECK(world.bodies().size() == 2);
+    CHECK(world.joints().size() == 1);
+}
+
+TEST_CASE("world.h: World::add returns false for the same body or joint")
+{
+    thud::World<> world({ 0.0f, 0.0f });
+    thud::Body a, b;
+    thud::Joint j(a, b, { 0.0f, 0.0f });
+
+    CHECK(world.add(a));
+    CHECK_FALSE(world.add(a));
+    CHECK(world.add(b));
+    CHECK(world.add(j));
+    CHECK_FALSE(world.add(j));
+    CHECK(world.bodies().size() == 2);
+    CHECK(world.joints().size() == 1);
+}
+
+TEST_CASE("world.h: World::add returns false for a joint without its bodies")
+{
+    thud::World<> world({ 0.0f, 0.0f });
+    thud::Body a, b;
+    thud::Joint j(a, b, { 0.0f, 0.0f });
+
+    CHECK_FALSE(world.add(j));
+    world.add(a);
+    CHECK_FALSE(world.add(j));
+    world.add(b);
+    CHECK(world.add(j));
+}
+
+TEST_CASE("world.h: World::remove a body with its contacts and joints")
+{
+    thud::World<> world({ 0.0f, 0.0f });
+    thud::Body a({ 1.0f, 1.0f }, 1.0f);
+    thud::Body b({ 1.0f, 1.0f }, 1.0f);
+    thud::Body c({ 1.0f, 1.0f }, 1.0f);
+    thud::Joint ab(a, b, { 0.0f, 0.0f });
+    thud::Joint bc(b, c, { 0.0f, 0.0f });
+
+    world.add(a);
+    world.add(b);
+    world.add(c);
+    world.add(ab);
+    world.add(bc);
+    world.step(0.0f);
+    REQUIRE(world.arbiters().size() == 3);
+
+    CHECK(world.remove(a));
+    CHECK(world.bodies().size() == 2);
+    REQUIRE(world.arbiters().size() == 1);
+    CHECK(world.arbiters()[0].body1 == &b);
+    CHECK(world.arbiters()[0].body2 == &c);
+    REQUIRE(world.joints().size() == 1);
+    CHECK(world.joints()[0] == &bc);
+
+    CHECK_FALSE(world.remove(a));
+}
+
+TEST_CASE("world.h: World::remove a joint")
+{
+    thud::World<> world({ 0.0f, 0.0f });
+    thud::Body a, b;
+    thud::Joint j(a, b, { 0.0f, 0.0f });
+    world.add(a);
+    world.add(b);
+    world.add(j);
+
+    CHECK(world.remove(j));
+    CHECK(world.joints().empty());
+    CHECK(world.bodies().size() == 2);
+    CHECK_FALSE(world.remove(j));
+}
+
+TEST_CASE("world.h: World::dropped_arbiters")
+{
+    // 4 overlapping bodies are 6 contacts
+    thud::World<4, 1, 2> world({ 0.0f, 0.0f });
+    std::array<thud::Body, 4> bodies;
+    for (auto& body : bodies) {
+        body.shape = {
+            { 1.0f, 1.0f },
+            1.0f
+        };
+        world.add(body);
+    }
+
+    world.step(0.0f);
+    CHECK(world.arbiters().size() == 2);
+    CHECK(world.dropped_arbiters() == 4);
+
+    for (std::size_t i = 2; i < bodies.size(); ++i)
+        bodies[i].position = { 10.0f * static_cast<float>(i), 0.0f };
+    world.step(0.0f);
+    CHECK(world.arbiters().size() == 1);
+    CHECK(world.dropped_arbiters() == 0);
+}
+
+TEST_CASE("world.h: World::settings are separate for each world")
+{
+    thud::World<> a({ 0.0f, 0.0f });
+    thud::World<> b({ 0.0f, 0.0f });
+    a.settings.warm_starting = false;
+    CHECK_FALSE(a.settings.warm_starting);
+    CHECK(b.settings.warm_starting);
+}
+
+TEST_CASE("world.h: World::step skips a joint between two immovable bodies")
+{
+    thud::World<> world({ 0.0f, -10.0f });
+    thud::Body a;
+    thud::Body b;
+    b.is_kinematic = true;
+    b.velocity = { 1.0f, 0.0f };
+    thud::Joint j(a, b, { 0.0f, 0.0f });
+    world.add(a);
+    world.add(b);
+    world.add(j);
+    world.step(1.0f / 60.0f);
+
+    CHECK(a.position.x == 0.0f);
+    CHECK(b.velocity.x == 1.0f);
+}
+
+TEST_CASE("world.h: World::step erases the contact of two bodies made static")
+{
+    thud::World<> world({ 0.0f, 0.0f });
+    thud::Body a({ 1.0f, 1.0f }, 1.0f);
+    thud::Body b;
+    world.add(a);
+    world.add(b);
+    world.step(0.0f);
+    REQUIRE(world.arbiters().size() == 1);
+
+    a.shape = thud::Shape({ 1.0f, 1.0f });
+    world.step(0.0f);
+    CHECK(world.arbiters().empty());
 }

@@ -39,7 +39,7 @@
  *
  *    world.step(1.0f / 60.0f);
  *
- *    for (auto const& arbiter : world.arbiters)
+ *    for (auto const& arbiter : world.arbiters())
  *        if (arbiter.body1 == &player or arbiter.body2 == &player)
  *            hit();
  *

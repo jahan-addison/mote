@@ -33,8 +33,7 @@
  *
  *  Example:
  *
- *    thud::Joint pin;
- *    pin.set(ceiling, lamp, { 0.0f, 1.0f }); // pinned at (0, 1)
+ *    thud::Joint pin(ceiling, lamp, { 0.0f, 1.0f }); // pinned at (0, 1)
  *    world.add(pin);
  *
  *    pin.softness = 0.01f; // some give, like a spring
@@ -51,22 +50,18 @@ struct Joint
     /**
      * @brief Pin two bodies together at an anchor in the world
      */
-    void set(Body& b1, Body& b2, Vec2 const& anchor)
+    Joint(Body& body1_, Body& body2_, Vec2 const& anchor)
+        : body1(body1_)
+        , body2(body2_)
+        , local_anchor1(
+              Mat22(body1.rotation).transpose() * (anchor - body1.position))
+        , local_anchor2(
+              Mat22(body2.rotation).transpose() * (anchor - body2.position))
     {
-        body1 = &b1;
-        body2 = &b2;
-
-        local_anchor1 = Mat22(b1.rotation).transpose() * (anchor - b1.position);
-        local_anchor2 = Mat22(b2.rotation).transpose() * (anchor - b2.position);
-
-        P.set(0.0f, 0.0f);
-
-        softness = 0.0f;
-        bias_factor = 0.2f;
     }
 
-    Body* body1{ nullptr };
-    Body* body2{ nullptr };
+    Body& body1;
+    Body& body2;
 
     // anchor from the center of each body, in the body's frame
     Vec2 local_anchor1;
@@ -100,8 +95,8 @@ struct Joint
  */
 inline void pre_step(Joint& joint, Settings const& settings, float inv_dt)
 {
-    Body& body1 = *joint.body1;
-    Body& body2 = *joint.body2;
+    Body& body1 = joint.body1;
+    Body& body2 = joint.body2;
 
     joint.r1 = Mat22(body1.rotation) * joint.local_anchor1;
     joint.r2 = Mat22(body2.rotation) * joint.local_anchor2;
@@ -146,8 +141,8 @@ inline void pre_step(Joint& joint, Settings const& settings, float inv_dt)
  */
 inline void apply_impulse(Joint& joint)
 {
-    Body& body1 = *joint.body1;
-    Body& body2 = *joint.body2;
+    Body& body1 = joint.body1;
+    Body& body2 = joint.body2;
 
     Vec2 dv = detail::get_relative_velocity(body1, body2, joint.r1, joint.r2);
     Vec2 impulse = joint.M * (joint.bias - dv - joint.softness * joint.P);
