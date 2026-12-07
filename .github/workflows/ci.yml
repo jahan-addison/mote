@@ -71,16 +71,8 @@ jobs:
           valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1 ./build/test_suite
 
   build-embedded:
-    name: ${{ matrix.cpu.name }} / C++${{ matrix.standard }}
+    name: ARM Cortex-M
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        standard: [17, 20]
-        cpu:
-          - { name: "Cortex-M7", flags: "-mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard" }
-          - { name: "Cortex-M4F", flags: "-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard" }
-          - { name: "Cortex-M0+", flags: "-mcpu=cortex-m0plus" }
 
     steps:
       - name: checkout
@@ -89,21 +81,30 @@ jobs:
       - name: install arm-none-eabi-g++
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y gcc-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          sudo apt-get install -y --no-install-recommends \
+            gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
 
       - name: build
         run: |
-          arm-none-eabi-g++ -std=c++${{ matrix.standard }} ${{ matrix.cpu.flags }} -mthumb -O2 \
-            -fno-exceptions -fno-rtti -Wall -Wextra -Wpedantic -Wshadow -Wconversion \
-            -Wdouble-promotion -Werror -I. -c test/embedded.cc -o embedded.o
+          build() {
+            for standard in 17 20; do
+              echo "$1 / C++$standard"
+              arm-none-eabi-g++ -std=c++$standard "${@:2}" -mthumb -O2 \
+                -fno-exceptions -fno-rtti -Wall -Wextra -Wpedantic -Wshadow -Wconversion \
+                -Wdouble-promotion -Werror -I. -c test/embedded.cc -o "$1-cpp$standard.o"
+            done
+          }
+          build cortex-m7 -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard
+          build cortex-m4f -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+          build cortex-m0plus -mcpu=cortex-m0plus
 
       - name: size
-        run: arm-none-eabi-size embedded.o
+        run: arm-none-eabi-size cortex-*.o
 
       # the heap, exceptions, and double-precision math
       - name: forbidden symbols
         run: |
-          arm-none-eabi-nm -u embedded.o > symbols.txt
+          arm-none-eabi-nm -A -u cortex-*.o > symbols.txt
           cat symbols.txt
           ! grep -E ' (malloc|calloc|realloc|free|_Zn|_Zd|__cxa_|_Unwind|__aeabi_d|__aeabi_f2d)' symbols.txt
 
