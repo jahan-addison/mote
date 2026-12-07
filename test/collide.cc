@@ -16,8 +16,14 @@ using namespace thud;
 TEST_CASE("collide.h: collide returns 0 for clearly separated boxes")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 5.0f, 0.0f }; // 5 units apart; extents are 0.5 each
 
@@ -29,8 +35,14 @@ TEST_CASE("collide.h: collide returns 0 for clearly separated boxes")
 TEST_CASE("collide.h: collide returns 0 for boxes separated in y")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.0f, 10.0f };
 
@@ -42,8 +54,14 @@ TEST_CASE("collide.h: collide returns 0 for boxes separated in y")
 TEST_CASE("collide.h: collide returns contacts for overlapping boxes")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.3f,
         0.0f }; // centers 0.3 apart; h=0.25 each -> 0.2 overlap
@@ -57,8 +75,14 @@ TEST_CASE("collide.h: collide returns contacts for vertically "
           "overlapping boxes")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.0f,
         0.3f }; // centers 0.3 apart; h=0.25 each -> 0.2 overlap
@@ -71,8 +95,14 @@ TEST_CASE("collide.h: collide returns contacts for vertically "
 TEST_CASE("collide.h: collide contact count is at most 2")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.5f, 0.0f };
 
@@ -85,8 +115,14 @@ TEST_CASE("collide.h: collide separation is negative when boxes overlap")
 {
     // separation < 0 means the boxes are penetrating each other
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.3f, 0.0f }; // h=0.25 each -> 0.2 overlap
 
@@ -102,9 +138,18 @@ TEST_CASE("collide.h: collide separation is proportional to overlap depth")
 {
     // more overlap should produce a more negative separation value
     thud::Body a, b1, b2;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b1.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b2.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b1.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b2.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
 
     a.position = { 0.0f, 0.0f };
     b1.position = { 0.4f, 0.0f }; // h=0.25 each -> 0.1 overlap
@@ -125,8 +170,14 @@ TEST_CASE("collide.h: collide normal points from A toward B (x axis)")
 {
     // B is to the right of A - normal should point in +x
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.4f,
         0.0f }; // h=0.25 each -> 0.1 overlap; B is to the right
@@ -143,8 +194,14 @@ TEST_CASE("collide.h: collide normal points from A toward B (y axis)")
 {
     // B is above A - normal should point in +y
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.0f, 0.4f }; // h=0.25 each -> 0.1 overlap; B is above
 
@@ -159,8 +216,14 @@ TEST_CASE("collide.h: collide normal points from A toward B (y axis)")
 TEST_CASE("collide.h: collide contact normal is a unit vector")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.3f, 0.0f }; // h=0.25 each -> 0.2 overlap
 
@@ -180,8 +243,14 @@ TEST_CASE("collide.h: collide produces two contacts for wide "
     // incident edge are within the reference face, so both contact points
     // should survive the clip.
     thud::Body a, b;
-    a.set_motion({ 2.0f, 0.5f }, 1.0f);
-    b.set_motion({ 2.0f, 0.5f }, 1.0f);
+    a.shape = {
+        { 2.0f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 2.0f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.0f,
         0.4f }; // h_y=0.25 each -> 0.1 overlap; wide face -> 2 contacts
@@ -195,8 +264,14 @@ TEST_CASE("collide.h: collide works when one box is rotated")
 {
     // rotate b by 45 degrees; it should still overlap if close enough
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
     b.position = { 0.5f, 0.0f };
     b.rotation = k_pi / 4.0f;

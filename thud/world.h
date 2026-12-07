@@ -62,7 +62,7 @@ namespace detail {
  */
 inline Vec2 get_extents(Body const& body)
 {
-    Vec2 h = 0.5f * body.width;
+    Vec2 h = 0.5f * body.shape.width();
     if (body.rotation == 0.0f)
         return h;
     float c = std::fabs(std::cos(body.rotation));
@@ -75,10 +75,10 @@ inline Vec2 get_extents(Body const& body)
  */
 constexpr void integrate_forces(Body& body, Vec2 const& gravity, float dt)
 {
-    if (body.inv_mass == 0.0f)
+    if (body.shape.inv_mass() == 0.0f)
         return;
-    body.velocity += dt * (gravity + body.inv_mass * body.force);
-    body.angular_velocity += dt * body.inv_i * body.torque;
+    body.velocity += dt * (gravity + body.shape.inv_mass() * body.force);
+    body.angular_velocity += dt * body.shape.inv_i() * body.torque;
 }
 
 /**
@@ -86,7 +86,7 @@ constexpr void integrate_forces(Body& body, Vec2 const& gravity, float dt)
  */
 constexpr void integrate_velocity(Body& body, float dt)
 {
-    if (body.inv_mass == 0.0f and not body.is_kinematic)
+    if (body.shape.inv_mass() == 0.0f and not body.is_kinematic)
         return;
     body.position += dt * body.velocity;
     body.rotation += dt * body.angular_velocity;
@@ -99,7 +99,7 @@ constexpr void integrate_velocity(Body& body, float dt)
  */
 constexpr bool is_static(Body const& body)
 {
-    return body.inv_mass == 0.0f and not body.is_sensor and
+    return body.shape.inv_mass() == 0.0f and not body.is_sensor and
            not body.is_kinematic;
 }
 
@@ -111,7 +111,7 @@ constexpr bool is_solvable(Arbiter const& arbiter)
     Body const& body1 = *arbiter.body1;
     Body const& body2 = *arbiter.body2;
     return not body1.is_sensor and not body2.is_sensor and
-           (body1.inv_mass > 0.0f or body2.inv_mass > 0.0f);
+           (body1.shape.inv_mass() > 0.0f or body2.shape.inv_mass() > 0.0f);
 }
 
 } // namespace detail

@@ -25,9 +25,15 @@ struct Arbiter_Fixture
 
     Arbiter_Fixture()
     {
-        a.set_motion({ 0.5f, 0.5f }, 1.0f);
+        a.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         a.position = { 0.0f, 0.0f };
-        b.set_motion({ 0.5f, 0.5f }, 1.0f);
+        b.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         b.position = { 0.0f, 0.0f }; // fully overlapping - always has contacts
     }
 
@@ -63,9 +69,15 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 TEST_CASE("arbiter.h: make_arbiter separated bodies produce zero contacts")
 {
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 5.0f, 0.0f }; // clearly separated
     thud::Arbiter arb = thud::make_arbiter(a, b);
     CHECK(arb.num_contacts == 0);
@@ -188,9 +200,15 @@ TEST_CASE("arbiter.h: apply_impulse separates overlapping "
     thud::World<> world({ 0.0f, 0.0f }, { 20 }); // no gravity
 
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 0.0f, 0.0f };
 
     world.add(a);
@@ -211,9 +229,15 @@ TEST_CASE("arbiter.h: apply_impulse normal impulse is non-negative")
     // The normal impulse constraint (pn >= 0) means bodies can only push,
     // never pull. After pre_step and apply_impulse, pn must be >= 0.
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 0.4f, 0.0f };
 
     thud::Arbiter arb = thud::make_arbiter(a, b);

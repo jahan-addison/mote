@@ -26,8 +26,8 @@
 /****************************************************************************
  * Body
  *
- * A rigid box. A body is immovable until `set_motion` gives it a mass, which
- * suits floors and walls. Each step moves a body from its forces:
+ * A rigid box. A body without a mass is immovable, which suits floors and
+ * walls. Each step moves a body from its forces:
  *
  *   velocity         += dt * (gravity + inv_mass * force)
  *   angular_velocity += dt * inv_i * torque
@@ -36,8 +36,8 @@
  *
  *  Example:
  *
- *    thud::Body box;
- *    box.set_motion({ 1.0f, 1.0f }, 10.0f); // 1x1, 10 kg
+ *    thud::Body floor({ 10.0f, 1.0f });    // immovable
+ *    thud::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
  *    box.position = { 0.0f, 3.0f };
  *
  *    box.velocity = { 3.0f, 0.0f }; // at once, such as a jump
@@ -47,60 +47,69 @@
 
 namespace thud {
 
+inline constexpr float k_immovable = FLT_MAX;
+
 /**
- * @brief Rigid box
+ * @brief Width, height, and mass of a box, with the inverses the solver needs
+ *
+ *   { 1.0, 1.0 }       { 2.0, 0.5 }
+ *   +----------+       +--------------------+
+ *   |  1 x 1   |       |      2 x 0.5       |
+ *   |          |       +--------------------+
+ *   +----------+
  *
  * The solver multiplies by the inverse of mass and inertia, where an inverse
- * of 0 is an immovable body that no force will change.
+ * of 0 is an immovable box that no force will change.
+ *
+ * Note: a mass of 0 or less is also immovable
+ */
+class Shape
+{
+  public:
+    constexpr Shape() = default;
+    // cppcheck-suppress noExplicitConstructor
+    constexpr Shape(Vec2 const& width, float mass = k_immovable)
+        : width_(width)
+    {
+        if (not(mass > 0.0f and mass < k_immovable))
+            return;
+        // moment of inertia, the resistance to spinning
+        float inertia = mass * (width.x * width.x + width.y * width.y) / 12.0f;
+        mass_ = mass;
+        inv_mass_ = 1.0f / mass;
+        inv_i_ = inertia > 0.0f ? 1.0f / inertia : 0.0f;
+    }
+
+  public:
+    constexpr Vec2 const& width() const { return width_; }
+    constexpr float mass() const { return mass_; }
+    constexpr float inv_mass() const { return inv_mass_; }
+    constexpr float inv_i() const { return inv_i_; }
+
+  private:
+    Vec2 width_{ 1.0f, 1.0f };
+    float mass_{ k_immovable };
+    float inv_mass_{ 0.0f };
+    float inv_i_{ 0.0f };
+};
+
+/**
+ * @brief Rigid box
  */
 struct Body
 {
-    /**
-     * @brief Set the width, height, and mass of the body, and reset its motion
-     *
-     *   w = { 1.0, 1.0 }       w = { 2.0, 0.5 }
-     *   +----------+           +--------------------+
-     *   |  1 x 1   |           |      2 x 0.5       |
-     *   |          |           +--------------------+
-     *   +----------+
-     *
-     * Note: a mass of FLT_MAX is an immovable body
-     */
-    void set_motion(Vec2 const& w, float m)
+    constexpr Body() = default;
+    constexpr explicit Body(Vec2 const& width, float mass = k_immovable)
+        : shape(width, mass)
     {
-        position.set(0.0f, 0.0f);
-        rotation = 0.0f;
-        velocity.set(0.0f, 0.0f);
-        angular_velocity = 0.0f;
-        force.set(0.0f, 0.0f);
-        torque = 0.0f;
-        friction = 0.2f;
-        width = w;
-        mass = m;
-        set_motion();
-    }
-
-    /**
-     * @brief Compute the inertia and inverses from the body's width and mass
-     */
-    Body& set_motion()
-    {
-        if (mass < FLT_MAX) {
-            inv_mass = 1.0f / mass;
-            I = mass * (width.x * width.x + width.y * width.y) / 12.0f;
-            inv_i = 1.0f / I;
-        } else {
-            inv_mass = 0.0f;
-            I = FLT_MAX;
-            inv_i = 0.0f;
-        }
-        return *this;
     }
 
     /**
      * @brief Push the body for one step
      */
     constexpr void add_force(Vec2 const& f) { force += f; }
+
+    Shape shape;
 
     // center of the box, in world units
     Vec2 position;
@@ -116,16 +125,8 @@ struct Body
     Vec2 force;
     float torque{ 0.0f };
 
-    // full width and height
-    Vec2 width{ 1.0f, 1.0f };
     // 0 is ice, and 1 is rough
     float friction{ 0.2f };
-
-    float mass{ FLT_MAX };
-    float inv_mass{ 0.0f };
-    // moment of inertia, the resistance to spinning
-    float I{ FLT_MAX };
-    float inv_i{ 0.0f };
 
     // overlaps other bodies without pushing them, such as a pickup
     bool is_sensor{ false };

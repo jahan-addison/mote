@@ -26,11 +26,8 @@
  *
  *    thud::World<> world({ 0.0f, -10.0f });
  *
- *    thud::Body floor;
- *    floor.width = { 10.0f, 1.0f };
- *
- *    thud::Body box;
- *    box.set_motion({ 1.0f, 1.0f }, 2.0f);
+ *    thud::Body floor({ 10.0f, 1.0f });
+ *    thud::Body box({ 1.0f, 1.0f }, 2.0f);
  *    box.position = { 0.0f, 3.0f };
  *
  *    world.add(floor);

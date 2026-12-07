@@ -29,10 +29,16 @@ struct Joint_Fixture
     Joint_Fixture()
         : world({ 0.0f, 0.0f }, { 10 })
     {
-        a.set_motion({ 0.5f, 0.5f }, 1.0f);
+        a.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         a.position = { -1.0f, 0.0f };
 
-        b.set_motion({ 0.5f, 0.5f }, 1.0f);
+        b.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         b.position = { 1.0f, 0.0f };
 
         // anchor at origin: 1 unit from each body's center
@@ -84,12 +90,18 @@ TEST_CASE_FIXTURE(Joint_Fixture,
     // rotate a by 90 degrees and re-set; the local anchor should change
     thud::Joint pin2;
     thud::Body c;
-    c.set_motion({ 0.5f, 0.5f }, 1.0f);
+    c.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     c.position = { -1.0f, 0.0f };
     c.rotation = k_pi / 2.0f;
 
     thud::Body d;
-    d.set_motion({ 0.5f, 0.5f }, 1.0f);
+    d.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     d.position = { 1.0f, 0.0f };
 
     pin2.set(c, d, { 0.0f, 0.0f });
@@ -147,10 +159,16 @@ TEST_CASE("joint.h: pre_step bias is non-zero when anchor "
     settings.position_correction = true;
 
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { -2.0f, 0.0f }; // further from anchor than at set() time
 
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 2.0f, 0.0f };
 
     thud::Joint pin;
@@ -178,9 +196,15 @@ TEST_CASE("joint.h: Joint constraint keeps anchor points close after "
     thud::World<> world({ 0.0f, 0.0f }, { 20 });
 
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { -1.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 1.0f, 0.0f };
 
     thud::Joint pin;
@@ -220,9 +244,15 @@ TEST_CASE("joint.h: Joint with stiffer bias_factor corrects drift faster")
     auto run = [](float factor) -> float {
         thud::World<> world({ 0.0f, 0.0f }, { 10 });
         thud::Body a, b;
-        a.set_motion({ 0.5f, 0.5f }, 1.0f);
+        a.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         a.position = { -1.0f, 0.0f };
-        b.set_motion({ 0.5f, 0.5f }, 1.0f);
+        b.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         b.position = { 1.0f, 0.0f };
 
         thud::Joint pin;

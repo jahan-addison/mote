@@ -267,8 +267,8 @@ inline void compute_incident_edge(Clip_Vertex c[2],
  */
 inline int collide(Contacts& contacts, Body const& a, Body const& b)
 {
-    Vec2 h_a = 0.5f * a.width;
-    Vec2 h_b = 0.5f * b.width;
+    Vec2 h_a = 0.5f * a.shape.width();
+    Vec2 h_b = 0.5f * b.shape.width();
 
     Vec2 pos_a = a.position;
     Vec2 pos_b = b.position;

@@ -8,23 +8,61 @@
 #include <doctest/doctest.h>
 
 #include <thud/body.h>
-#include <thud/math.h>
 
-#include <cfloat>
+#include <cmath>
 
-TEST_CASE("body.h: Body default constructor is static")
+TEST_CASE("body.h: Shape is immovable without a mass")
 {
-    thud::Body b;
-    // A default body has infinite mass so it never moves
-    CHECK(b.mass == FLT_MAX);
-    CHECK(b.inv_mass == 0.0f);
-    CHECK(b.I == FLT_MAX);
-    CHECK(b.inv_i == 0.0f);
+    thud::Shape shape({ 2.0f, 0.5f });
+    CHECK(shape.width().x == 2.0f);
+    CHECK(shape.width().y == 0.5f);
+    CHECK(shape.mass() == thud::k_immovable);
+    CHECK(shape.inv_mass() == 0.0f);
+    CHECK(shape.inv_i() == 0.0f);
 }
 
-TEST_CASE("body.h: Body default constructor zeroes kinematic state")
+TEST_CASE("body.h: Shape is immovable with an invalid mass")
+{
+    for (float mass : { 0.0f, -1.0f, NAN, INFINITY, thud::k_immovable }) {
+        CAPTURE(mass);
+        thud::Shape shape({ 1.0f, 1.0f }, mass);
+        CHECK(shape.mass() == thud::k_immovable);
+        CHECK(shape.inv_mass() == 0.0f);
+        CHECK(shape.inv_i() == 0.0f);
+    }
+}
+
+TEST_CASE("body.h: Shape::inv_mass")
+{
+    CHECK(thud::Shape({ 0.5f, 0.5f }, 4.0f).inv_mass() == 0.25f);
+    CHECK(thud::Shape({ 0.5f, 0.5f }, 8.0f).inv_mass() == 0.125f);
+}
+
+TEST_CASE("body.h: Shape::inv_i")
+{
+    // inertia = mass * (w.x^2 + w.y^2) / 12
+    CHECK(thud::Shape({ 1.0f, 1.0f }, 12.0f).inv_i() == doctest::Approx(0.5f));
+    // a heavier or wider box is harder to spin
+    CHECK(thud::Shape({ 1.0f, 1.0f }, 24.0f).inv_i() == doctest::Approx(0.25f));
+    CHECK(
+        thud::Shape({ 2.0f, 2.0f }, 12.0f).inv_i() == doctest::Approx(0.125f));
+    // a box without a size never spins
+    CHECK(thud::Shape({ 0.0f, 0.0f }, 1.0f).inv_i() == 0.0f);
+}
+
+TEST_CASE("body.h: Shape is constexpr")
+{
+    constexpr thud::Shape shape({ 1.0f, 1.0f }, 4.0f);
+    static_assert(shape.inv_mass() == 0.25f);
+    CHECK(shape.mass() == 4.0f);
+}
+
+TEST_CASE("body.h: Body default constructor is immovable and at rest")
 {
     thud::Body b;
+    CHECK(b.shape.width().x == 1.0f);
+    CHECK(b.shape.width().y == 1.0f);
+    CHECK(b.shape.inv_mass() == 0.0f);
     CHECK(b.position.x == 0.0f);
     CHECK(b.position.y == 0.0f);
     CHECK(b.rotation == 0.0f);
@@ -34,128 +72,44 @@ TEST_CASE("body.h: Body default constructor zeroes kinematic state")
     CHECK(b.force.x == 0.0f);
     CHECK(b.force.y == 0.0f);
     CHECK(b.torque == 0.0f);
+    CHECK(b.friction == 0.2f);
+    CHECK_FALSE(b.is_sensor);
+    CHECK_FALSE(b.is_kinematic);
 }
 
-TEST_CASE("body.h: Body default friction is 0.2")
+TEST_CASE("body.h: Body constructor sets the shape")
 {
-    thud::Body b;
-    CHECK(b.friction == doctest::Approx(0.2f));
+    thud::Body floor({ 10.0f, 1.0f });
+    CHECK(floor.shape.width().x == 10.0f);
+    CHECK(floor.shape.inv_mass() == 0.0f);
+
+    thud::Body box({ 1.0f, 2.0f }, 4.0f);
+    CHECK(box.shape.width().y == 2.0f);
+    CHECK(box.shape.inv_mass() == 0.25f);
 }
 
-TEST_CASE("body.h: Body::set_motion stores full dimensions and mass")
+TEST_CASE("body.h: Body keeps its motion with a new shape")
 {
-    thud::Body b;
-    b.set_motion({ 0.5f, 0.5f }, 2.0f);
-    CHECK(b.width.x == 0.5f);
-    CHECK(b.width.y == 0.5f);
-    CHECK(b.mass == 2.0f);
-}
-
-TEST_CASE("body.h: Body::set_motion computes inverse mass")
-{
-    thud::Body b;
-    b.set_motion({ 0.5f, 0.5f }, 4.0f);
-    CHECK(b.inv_mass == doctest::Approx(0.25f));
-}
-
-TEST_CASE(
-    "body.h: Body::set_motion computes moment of inertia from box formula")
-{
-    thud::Body b;
-    // I = mass * (w.x^2 + w.y^2) / 12  (w = full dimensions)
-    // with width = (1, 1) and mass = 12:  I = 12 * (1 + 1) / 12 = 2
-    b.set_motion({ 1.0f, 1.0f }, 12.0f);
-    CHECK(b.I == doctest::Approx(2.0f));
-    CHECK(b.inv_i == doctest::Approx(0.5f));
-}
-
-TEST_CASE("body.h: Body::set_motion with FLT_MAX mass stays static")
-{
-    thud::Body b;
-    b.set_motion({ 1.0f, 1.0f }, FLT_MAX);
-    CHECK(b.inv_mass == 0.0f);
-    CHECK(b.I == FLT_MAX);
-    CHECK(b.inv_i == 0.0f);
-}
-
-TEST_CASE("body.h: Body::set_motion resets kinematic state to zero")
-{
-    thud::Body b;
-    b.velocity = { 5.0f, 3.0f };
-    b.angular_velocity = 1.0f;
-    b.position = { 10.0f, 20.0f };
-    b.rotation = 1.0f;
-
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
-
-    CHECK(b.velocity.x == 0.0f);
-    CHECK(b.velocity.y == 0.0f);
-    CHECK(b.angular_velocity == 0.0f);
-    CHECK(b.position.x == 0.0f);
-    CHECK(b.position.y == 0.0f);
-    CHECK(b.rotation == 0.0f);
-    CHECK(b.force.x == 0.0f);
-    CHECK(b.torque == 0.0f);
-}
-
-TEST_CASE("body.h: Body::set_motion is safe to call a second time")
-{
-    thud::Body b;
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    thud::Body b({ 1.0f, 1.0f }, 1.0f);
     b.position = { 10.0f, 5.0f };
     b.velocity = { 3.0f, 3.0f };
 
-    b.set_motion({ 2.0f, 1.0f }, 5.0f);
+    b.shape = {
+        { 2.0f, 1.0f },
+        5.0f
+    };
 
-    CHECK(b.width.x == 2.0f);
-    CHECK(b.mass == 5.0f);
-    CHECK(b.position.x == 0.0f);
-    CHECK(b.velocity.x == 0.0f);
+    CHECK(b.shape.width().x == 2.0f);
+    CHECK(b.shape.inv_mass() == doctest::Approx(0.2f));
+    CHECK(b.position.x == 10.0f);
+    CHECK(b.velocity.x == 3.0f);
 }
 
-TEST_CASE("body.h: Body::add_force accumulates into force")
+TEST_CASE("body.h: Body::add_force")
 {
-    thud::Body b;
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    thud::Body b({ 0.5f, 0.5f }, 1.0f);
     b.add_force({ 1.0f, 0.0f });
     b.add_force({ 2.0f, 3.0f });
-    CHECK(b.force.x == doctest::Approx(3.0f));
-    CHECK(b.force.y == doctest::Approx(3.0f));
-}
-
-TEST_CASE("body.h: Body::add_force on static body accumulates but has "
-          "no effect on velocity")
-{
-    // inv_mass = 0 so forces never change velocity
-    thud::Body b;
-    b.add_force({ 100.0f, 0.0f });
-    CHECK(b.force.x == 100.0f);
-    CHECK(b.inv_mass == 0.0f);
-    // velocity unchanged - step() will multiply by inv_mass = 0
-    CHECK(b.velocity.x == 0.0f);
-}
-
-TEST_CASE("body.h: Body::set_motion inv_mass is 1/mass")
-{
-    thud::Body b;
-    b.set_motion({ 0.5f, 0.5f }, 8.0f);
-    CHECK(b.inv_mass == doctest::Approx(1.0f / 8.0f));
-}
-
-TEST_CASE("body.h: Body::set_motion moment of inertia scales with mass")
-{
-    thud::Body b1, b2;
-    b1.set_motion({ 1.0f, 1.0f }, 1.0f);
-    b2.set_motion({ 1.0f, 1.0f }, 2.0f);
-    // I = mass * (w.x^2 + w.y^2) / 12 - doubling mass doubles I
-    CHECK(b2.I == doctest::Approx(b1.I * 2.0f));
-}
-
-TEST_CASE("body.h: Body::set_motion moment of inertia scales with box size")
-{
-    thud::Body b1, b2;
-    b1.set_motion({ 1.0f, 1.0f }, 1.0f);
-    b2.set_motion({ 2.0f, 2.0f }, 1.0f);
-    // wider box has higher moment of inertia
-    CHECK(b2.I > b1.I);
+    CHECK(b.force.x == 3.0f);
+    CHECK(b.force.y == 3.0f);
 }

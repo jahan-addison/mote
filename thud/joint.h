@@ -108,12 +108,16 @@ inline void pre_step(Joint& joint, Settings const& settings, float inv_dt)
     Vec2 const& r1 = joint.r1;
     Vec2 const& r2 = joint.r2;
 
-    float inv_mass = body1.inv_mass + body2.inv_mass;
+    float inv_mass = body1.shape.inv_mass() + body2.shape.inv_mass();
     Mat22 K1({ inv_mass, 0.0f }, { 0.0f, inv_mass });
-    Mat22 K2({ body1.inv_i * r1.y * r1.y, -body1.inv_i * r1.x * r1.y },
-        { -body1.inv_i * r1.x * r1.y, body1.inv_i * r1.x * r1.x });
-    Mat22 K3({ body2.inv_i * r2.y * r2.y, -body2.inv_i * r2.x * r2.y },
-        { -body2.inv_i * r2.x * r2.y, body2.inv_i * r2.x * r2.x });
+    Mat22 K2({ body1.shape.inv_i() * r1.y * r1.y,
+                 -body1.shape.inv_i() * r1.x * r1.y },
+        { -body1.shape.inv_i() * r1.x * r1.y,
+            body1.shape.inv_i() * r1.x * r1.x });
+    Mat22 K3({ body2.shape.inv_i() * r2.y * r2.y,
+                 -body2.shape.inv_i() * r2.x * r2.y },
+        { -body2.shape.inv_i() * r2.x * r2.y,
+            body2.shape.inv_i() * r2.x * r2.x });
 
     Mat22 K = K1 + K2 + K3;
     K.col1.x += joint.softness;

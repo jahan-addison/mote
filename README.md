@@ -16,11 +16,8 @@ int main()
     // up to 8 bodies, 2 joints, and 16 contacts
     thud::World<8, 2, 16> world({ 0.0f, -10.0f });
 
-    thud::Body floor; // immovable
-    floor.width = { 10.0f, 1.0f };
-
-    thud::Body box;
-    box.set_motion({ 1.0f, 1.0f }, 2.0f); // 1 x 1, 2 kg
+    thud::Body floor({ 10.0f, 1.0f });    // immovable
+    thud::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
     box.position = { 0.0f, 3.0f };
 
     world.add(floor);
@@ -72,31 +69,35 @@ Alternatively, copy the `thud/` folder into your project.
 
 ## Bodies
 
-A `Body` is a solid rectangle, the only shape the engine supports. You describe its size with `width`, which is the full width and height of the box.
+A `Body` is a solid rectangle, the only shape the engine supports. You describe its size with the full width and height of the box.
 
 ```
-width = { 1.0, 1.0 }      width = { 4.0, 0.5 }
-+----------+              +------------------+
-|          |              |     4 x 0.5      |
-|  1 x 1   |              +------------------+
+{ 1.0, 1.0 }      { 4.0, 0.5 }
++----------+      +------------------+
+|          |      |     4 x 0.5      |
+|  1 x 1   |      +------------------+
 |          |
 +----------+
 ```
 
-A `Body` with no call to `set_motion` has infinite mass and will never move. Use this for walls, floors, and any fixed platform:
+A `Body` without a mass is immovable. Use this for walls, floors, and any fixed platform:
 
 ```cpp
-thud::Body floor;
+thud::Body floor({ 5.0f, 0.5f });
 floor.position = { 0.0f, -4.0f };
-floor.width = { 5.0f, 0.5f };
 ```
 
-To make a body respond to gravity and collisions, call `set_motion` with the full dimensions and a mass in kg. This also resets its position and motion, so set the position after:
+To make a body respond to gravity and collisions, give it a mass in kg:
 
 ```cpp
-thud::Body box;
-box.set_motion({ 1.0f, 1.0f }, 2.0f); // 1 x 1, 2 kg
+thud::Body box({ 1.0f, 1.0f }, 2.0f); // 1 x 1, 2 kg
 box.position = { 0.0f, 3.0f };
+```
+
+To change the size or mass of a body later, set its `shape`:
+
+```cpp
+box.shape = { { 2.0f, 1.0f }, 4.0f }; // 2 x 1, 4 kg
 ```
 
 To push a body, use `add_force`. Forces are cleared at the end of each step, so for a continuous push, like a thruster, call it before every step:

@@ -119,10 +119,10 @@ constexpr void apply_impulse_to_bodies(Body& body1,
     Vec2 const& r2,
     Vec2 const& impulse)
 {
-    body1.velocity -= body1.inv_mass * impulse;
-    body1.angular_velocity -= body1.inv_i * cross(r1, impulse);
-    body2.velocity += body2.inv_mass * impulse;
-    body2.angular_velocity += body2.inv_i * cross(r2, impulse);
+    body1.velocity -= body1.shape.inv_mass() * impulse;
+    body1.angular_velocity -= body1.shape.inv_i() * cross(r1, impulse);
+    body2.velocity += body2.shape.inv_mass() * impulse;
+    body2.angular_velocity += body2.shape.inv_i() * cross(r2, impulse);
 }
 
 /**
@@ -153,9 +153,9 @@ constexpr float get_effective_mass(Body const& body1,
 {
     float rd1 = dot(r1, direction);
     float rd2 = dot(r2, direction);
-    float k = body1.inv_mass + body2.inv_mass;
-    k += body1.inv_i * (dot(r1, r1) - rd1 * rd1) +
-         body2.inv_i * (dot(r2, r2) - rd2 * rd2);
+    float k = body1.shape.inv_mass() + body2.shape.inv_mass();
+    k += body1.shape.inv_i() * (dot(r1, r1) - rd1 * rd1) +
+         body2.shape.inv_i() * (dot(r2, r2) - rd2 * rd2);
     return 1.0f / k;
 }
 

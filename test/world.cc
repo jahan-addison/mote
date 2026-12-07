@@ -25,10 +25,13 @@ struct World_Fixture
     World_Fixture()
         : world({ 0.0f, -10.0f }, { 10 })
     {
-        floor.width = { 10.0f, 0.5f };
+        floor.shape = thud::Shape({ 10.0f, 0.5f });
         floor.position = { 0.0f, -5.0f }; // static - default-constructed
 
-        box.set_motion({ 0.5f, 0.5f }, 1.0f);
+        box.shape = {
+            { 0.5f, 0.5f },
+            1.0f
+        };
         box.position = { 0.0f, 3.0f }; // well above the floor
 
         world.add(floor);
@@ -51,8 +54,14 @@ TEST_CASE("world.h: World::add registers joints")
 {
     thud::World<> world({ 0.0f, -10.0f }, { 10 });
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 2.0f, 0.0f };
     world.add(a);
     world.add(b);
@@ -67,9 +76,15 @@ TEST_CASE("world.h: World::clear empties bodies, joints, and arbiters")
     thud::World<> world({ 0.0f, -10.0f }, { 10 });
 
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 0.0f, 0.0f }; // overlapping - forces a contact
 
     world.add(a);
@@ -118,7 +133,7 @@ TEST_CASE_FIXTURE(World_Fixture,
     box.position = { 0.0f, 100.0f }; // far from the floor - no contacts
     box.add_force({ 10.0f, 0.0f });
 
-    float expected_dvx = 10.0f * box.inv_mass * (1.0f / 60.0f);
+    float expected_dvx = 10.0f * box.shape.inv_mass() * (1.0f / 60.0f);
     world.step(1.0f / 60.0f);
 
     // velocity.x should have increased by roughly expected_dvx
@@ -157,9 +172,15 @@ TEST_CASE("world.h: World::broad_phase produces arbiter for "
 
     // place two dynamic boxes on top of each other
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 0.0f, 0.0f };
 
     world.add(a);
@@ -175,9 +196,9 @@ TEST_CASE("world.h: World::broad_phase skips two static bodies")
 
     // both bodies are default-constructed (static - inv_mass = 0)
     thud::Body wall, floor;
-    wall.width = { 0.5f, 5.0f };
+    wall.shape = thud::Shape({ 0.5f, 5.0f });
     wall.position = { 0.0f, 0.0f };
-    floor.width = { 5.0f, 0.5f };
+    floor.shape = thud::Shape({ 5.0f, 0.5f });
     floor.position = { 0.0f, 0.0f }; // overlapping wall
 
     world.add(wall);
@@ -192,9 +213,15 @@ TEST_CASE("world.h: World::broad_phase removes arbiter when bodies separate")
     thud::World<> world({ 0.0f, 0.0f }, { 10 }); // no gravity
 
     thud::Body a, b;
-    a.set_motion({ 0.5f, 0.5f }, 1.0f);
+    a.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     a.position = { 0.0f, 0.0f };
-    b.set_motion({ 0.5f, 0.5f }, 1.0f);
+    b.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     b.position = { 0.5f, 0.0f }; // overlapping
 
     world.add(a);
@@ -216,12 +243,15 @@ TEST_CASE("world.h: World::step produces arbiters when bodies collide")
     thud::World<> world({ 0.0f, -10.0f }, { 10 });
 
     thud::Body floor;
-    floor.width = { 10.0f, 0.5f };
+    floor.shape = thud::Shape({ 10.0f, 0.5f });
     floor.position = { 0.0f,
         -0.4f }; // h_y=0.25 -> top at -0.15; box bottom at -0.25 -> 0.1 overlap
 
     thud::Body box;
-    box.set_motion({ 0.5f, 0.5f }, 1.0f);
+    box.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     box.position = { 0.0f, 0.0f }; // resting on the floor
 
     world.add(floor);
@@ -239,11 +269,14 @@ TEST_CASE("world.h: World::step - dynamic box does not sink through "
     thud::World<> world({ 0.0f, -10.0f }, { 10 });
 
     thud::Body floor;
-    floor.width = { 10.0f, 0.5f };
+    floor.shape = thud::Shape({ 10.0f, 0.5f });
     floor.position = { 0.0f, -5.0f };
 
     thud::Body box;
-    box.set_motion({ 0.5f, 0.5f }, 1.0f);
+    box.shape = {
+        { 0.5f, 0.5f },
+        1.0f
+    };
     box.position = { 0.0f, 0.0f };
 
     world.add(floor);
@@ -316,11 +349,14 @@ TEST_CASE("world.h: World::step does not depend on the address of a body")
         };
 
         thud::World<> world({ 0.0f, -10.0f });
-        at(0).width = { 20.0f, 1.0f };
+        at(0).shape = thud::Shape({ 20.0f, 1.0f });
         world.add(at(0));
         for (std::size_t i = 1; i < k_size; ++i) {
             auto n = static_cast<float>(i);
-            at(i).set_motion({ 1.0f, 1.0f }, 1.0f);
+            at(i).shape = {
+                { 1.0f, 1.0f },
+                1.0f
+            };
             at(i).position = { 0.07f * n, 1.02f * n };
             world.add(at(i));
         }
