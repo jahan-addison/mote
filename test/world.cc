@@ -14,6 +14,7 @@
 
 #include <array>
 #include <cstddef>
+#include <initializer_list>
 
 // A dynamic box falling toward a static floor.
 struct World_Fixture

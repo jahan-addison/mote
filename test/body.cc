@@ -10,6 +10,7 @@
 #include <thud/body.h>
 
 #include <cmath>
+#include <initializer_list>
 
 TEST_CASE("body.h: Shape is immovable without a mass")
 {
