@@ -35,8 +35,8 @@ target_compile_features(thud INTERFACE cxx_std_17)
 # MSVC needs /permissive- for `and`, `or`, and `not` in C++17.
 target_compile_options(thud INTERFACE $<$<CXX_COMPILER_ID:MSVC>:/permissive->)
 
-# The tests, warnings, and tooling below are only for development. A project
-# that adds thud with CPM or add_subdirectory stops here.
+# The examples, tests, warnings, and tooling below are only for development. A
+# project that adds thud with CPM or add_subdirectory stops here.
 if(NOT CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
   return()
 endif()
@@ -109,9 +109,9 @@ endif()
 # ##############################################################################
 
 # The `tidy` target runs on the sources that match this regex. The library has
-# no sources, so its headers are checked through the tests.
+# no sources, so its headers are checked through the examples and tests.
 set(CLANG_TIDY_REGEX
-    "^${CMAKE_CURRENT_SOURCE_DIR}/test/.*\\.cc$"
+    "^${CMAKE_CURRENT_SOURCE_DIR}/(examples|test)/.*\\.cc$"
     CACHE STRING "run-clang-tidy file filter regex")
 
 find_program(CLANG_TIDY_EXECUTABLE clang-tidy)
@@ -137,6 +137,24 @@ else()
   message(
     STATUS "clang-tidy or run-clang-tidy not found: `tidy` target unavailable.")
 endif()
+
+# ##############################################################################
+# Examples
+# ##############################################################################
+
+file(GLOB example_sources CONFIGURE_DEPENDS
+     "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.cc")
+
+foreach(example_source ${example_sources})
+  get_filename_component(example_name ${example_source} NAME_WE)
+  add_executable(${example_name} ${example_source})
+  target_link_libraries(${example_name} PRIVATE thud::thud)
+  set_target_properties(
+    ${example_name}
+    PROPERTIES CXX_STANDARD 17
+               CXX_STANDARD_REQUIRED ON
+               RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples)
+endforeach()
 
 # ##############################################################################
 # Tests
