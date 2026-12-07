@@ -9,26 +9,31 @@ I wrote it for [pulse2d](https://github.com/jahan-addison/pulse2d), my game engi
 A rigid body engine with boxes, joints, sensors, and kinematic bodies:
 
 ```cpp
+#include <Arduino.h>
 #include <thud/thud.h>
 
-int main()
-{
-    // up to 8 bodies, 2 joints, and 16 contacts
-    thud::World<8, 2, 16> world({ 0.0f, -10.0f });
+// up to 8 bodies, 2 joints, and 16 contacts
+thud::World<8, 2, 16> world({ 0.0f, -10.0f });
 
-    thud::Body floor({ 10.0f, 1.0f });    // immovable
-    thud::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
+thud::Body ground({ 10.0f, 1.0f });   // immovable
+thud::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
+
+void setup()
+{
     box.position = { 0.0f, 3.0f };
 
-    world.add(floor);
+    world.add(ground);
     world.add(box);
+}
 
-    for (int i = 0; i < 120; i++)
-        world.step(1.0f / 60.0f);
+void loop()
+{
+    world.step(1.0f / 60.0f);
+    delay(1000 / 60);
 }
 ```
 
-Here, the `box` falls for 2 seconds and comes to rest on the `floor`.
+Here, the `box` falls and comes to rest on the `ground`.
 
 ```
 thud/
