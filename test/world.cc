@@ -13,6 +13,7 @@
 #include <thud/world.h>
 
 #include <array>
+#include <cstddef>
 
 // A dynamic box falling toward a static floor.
 struct World_Fixture
@@ -302,4 +303,40 @@ TEST_CASE("world.h: World::step finds a kinematic body and a wall in any order")
         CHECK(bullet.position.x == doctest::Approx(-0.9f + 1.0f / 60.0f));
         CHECK(wall.position.x == 0.0f);
     }
+}
+
+TEST_CASE("world.h: World::step does not depend on the address of a body")
+{
+    // a leaning stack, with its bodies in memory forwards and backwards
+    auto run = [](bool reverse) {
+        constexpr std::size_t k_size = 7;
+        std::array<thud::Body, k_size> memory;
+        auto at = [&](std::size_t i) -> thud::Body& {
+            return memory[reverse ? k_size - 1 - i : i];
+        };
+
+        thud::World<> world({ 0.0f, -10.0f });
+        at(0).width = { 20.0f, 1.0f };
+        world.add(at(0));
+        for (std::size_t i = 1; i < k_size; ++i) {
+            auto n = static_cast<float>(i);
+            at(i).set_motion({ 1.0f, 1.0f }, 1.0f);
+            at(i).position = { 0.07f * n, 1.02f * n };
+            world.add(at(i));
+        }
+
+        for (int i = 0; i < 300; ++i) {
+            if (i == 150)
+                world.remove(at(3));
+            world.step(1.0f / 60.0f);
+        }
+        return at(k_size - 1);
+    };
+
+    thud::Body forwards = run(false);
+    thud::Body backwards = run(true);
+
+    CHECK(forwards.position.x == backwards.position.x);
+    CHECK(forwards.position.y == backwards.position.y);
+    CHECK(forwards.rotation == backwards.rotation);
 }

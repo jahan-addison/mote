@@ -35,19 +35,9 @@ struct Arbiter_Fixture
 };
 
 TEST_CASE_FIXTURE(Arbiter_Fixture,
-    "arbiter.h: make_body_pair sorts body pointers")
-{
-    thud::Arbiter arb1 = thud::make_arbiter(thud::make_body_pair(a, b));
-    thud::Arbiter arb2 = thud::make_arbiter(thud::make_body_pair(b, a));
-    // both orderings must produce the same internal body1/body2
-    CHECK(arb1.body1 == arb2.body1);
-    CHECK(arb1.body2 == arb2.body2);
-}
-
-TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: make_arbiter finds at least one contact")
 {
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     CHECK(arb.num_contacts > 0);
 }
 
@@ -56,7 +46,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 {
     a.friction = 0.4f;
     b.friction = 0.9f;
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     float expected = std::sqrt(0.4f * 0.9f);
     CHECK(arb.friction == doctest::Approx(expected));
 }
@@ -66,7 +56,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 {
     a.friction = 0.5f;
     b.friction = 0.5f;
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     CHECK(arb.friction == doctest::Approx(0.5f));
 }
 
@@ -77,7 +67,7 @@ TEST_CASE("arbiter.h: make_arbiter separated bodies produce zero contacts")
     a.position = { 0.0f, 0.0f };
     b.set_motion({ 0.5f, 0.5f }, 1.0f);
     b.position = { 5.0f, 0.0f }; // clearly separated
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     CHECK(arb.num_contacts == 0);
 }
 
@@ -88,7 +78,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     thud::Settings settings;
     settings.warm_starting = true;
 
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     int n = arb.num_contacts;
     REQUIRE(n > 0);
 
@@ -100,7 +90,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 
     // update with a fresh set of contacts at the same geometry
     // - features will match, so impulses must be carried forward
-    thud::Arbiter fresh = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter fresh = thud::make_arbiter(a, b);
     thud::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
 
     for (int i = 0; i < arb.num_contacts; ++i) {
@@ -116,7 +106,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     thud::Settings settings;
     settings.warm_starting = false;
 
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     int n = arb.num_contacts;
     REQUIRE(n > 0);
 
@@ -125,7 +115,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
         arb.contacts[i].pt = 0.5f;
     }
 
-    thud::Arbiter fresh = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter fresh = thud::make_arbiter(a, b);
     thud::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
 
     for (int i = 0; i < arb.num_contacts; ++i) {
@@ -140,10 +130,10 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     thud::Settings settings;
     settings.warm_starting = true;
 
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     int n_before = arb.num_contacts;
 
-    thud::Arbiter fresh = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter fresh = thud::make_arbiter(a, b);
     thud::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
 
     CHECK(arb.num_contacts == n_before);
@@ -153,7 +143,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: pre_step computes positive mass_normal")
 {
     thud::Settings settings;
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
     thud::pre_step(arb, settings, 60.0f);
@@ -166,7 +156,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: pre_step computes positive mass_tangent")
 {
     thud::Settings settings;
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
     thud::pre_step(arb, settings, 60.0f);
@@ -181,7 +171,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture, "arbiter.h: pre_step sets non-negative bias")
     // bias = -k_bias_factor * inv_dt * min(0, separation + 0.01)
     // separation is negative (overlapping) so bias should be non-negative
     // (it pushes bodies apart i.e. corrects in the direction of separation)
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
     thud::pre_step(arb, settings, 60.0f);
@@ -226,7 +216,7 @@ TEST_CASE("arbiter.h: apply_impulse normal impulse is non-negative")
     b.set_motion({ 0.5f, 0.5f }, 1.0f);
     b.position = { 0.4f, 0.0f };
 
-    thud::Arbiter arb = thud::make_arbiter(thud::make_body_pair(a, b));
+    thud::Arbiter arb = thud::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
     thud::Settings settings;

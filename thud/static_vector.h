@@ -93,17 +93,6 @@ class Static_Vector
         return position;
     }
 
-    /**
-     * @brief Erase the value at a position by moving the last value there
-     */
-    iterator swap_erase(iterator position)
-    {
-        assert(position >= begin() and position < end());
-        *position = data_[size_ - 1];
-        --size_;
-        return position;
-    }
-
     constexpr void clear() { size_ = 0; }
 
   private:

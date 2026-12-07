@@ -21,7 +21,6 @@
 #pragma once
 
 #include <cmath>           // for sqrt
-#include <functional>      // for less
 #include <thud/body.h>     // for Body
 #include <thud/collide.h>  // for Contacts, Contact, collide
 #include <thud/math.h>     // for Vec2, dot, cross, clamp, max_val, min_val
@@ -49,25 +48,6 @@
 namespace thud {
 
 /**
- * @brief Two bodies in order, since (a, b) and (b, a) are the same contact
- */
-struct Body_Pair
-{
-    Body* body1{ nullptr };
-    Body* body2{ nullptr };
-};
-
-/**
- * @brief Create a pair from two bodies
- */
-inline Body_Pair make_body_pair(Body& a, Body& b)
-{
-    if (std::less<Body*>{}(&b, &a))
-        return { &b, &a };
-    return { &a, &b };
-}
-
-/**
  * @brief Contact between two bodies, with up to two contact points
  */
 struct Arbiter
@@ -83,26 +63,15 @@ struct Arbiter
 };
 
 /**
- * @brief Check if an arbiter is sorted before a pair of bodies
- */
-inline bool operator<(Arbiter const& arbiter, Body_Pair const& pair)
-{
-    std::less<Body const*> less{};
-    if (arbiter.body1 != pair.body1)
-        return less(arbiter.body1, pair.body1);
-    return less(arbiter.body2, pair.body2);
-}
-
-/**
  * @brief Create an arbiter with the contact points and friction of two bodies
  */
-inline Arbiter make_arbiter(Body_Pair const& pair)
+inline Arbiter make_arbiter(Body& body1, Body& body2)
 {
     Arbiter arbiter;
-    arbiter.body1 = pair.body1;
-    arbiter.body2 = pair.body2;
-    arbiter.num_contacts = collide(arbiter.contacts, *pair.body1, *pair.body2);
-    arbiter.friction = std::sqrt(pair.body1->friction * pair.body2->friction);
+    arbiter.body1 = &body1;
+    arbiter.body2 = &body2;
+    arbiter.num_contacts = collide(arbiter.contacts, body1, body2);
+    arbiter.friction = std::sqrt(body1.friction * body2.friction);
     return arbiter;
 }
 

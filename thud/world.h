@@ -20,11 +20,11 @@
 
 #pragma once
 
-#include <algorithm>            // for find, lower_bound
+#include <algorithm>            // for find
 #include <array>                // for array
 #include <cmath>                // for cos, fabs, sin
 #include <cstddef>              // for size_t
-#include <thud/arbiter.h>       // for Arbiter, Body_Pair, make_arbiter
+#include <thud/arbiter.h>       // for Arbiter, make_arbiter
 #include <thud/body.h>          // for Body
 #include <thud/joint.h>         // for Joint, apply_impulse, pre_step
 #include <thud/math.h>          // for Vec2
@@ -149,7 +149,7 @@ class World
     {
         auto it = std::find(bodies.begin(), bodies.end(), &body);
         if (it != bodies.end())
-            bodies.swap_erase(it);
+            bodies.erase(it);
 
         for (auto arbiter = arbiters.begin(); arbiter != arbiters.end();) {
             if (arbiter->body1 == &body or arbiter->body2 == &body)
@@ -207,8 +207,12 @@ class World
     /**
      * @brief Find the bodies that touch, and update their arbiters
      *
-     * Two immovable bodies are skipped, and the axis-aligned boxes around two
+     * Two static bodies are skipped, and the axis-aligned boxes around two
      * bodies are compared before `collide`, which costs more.
+     *
+     * Note: the arbiters are in the order their bodies were added, the same
+     * order as the pairs of bodies below, so `it` is the arbiter of the current
+     * pair or where to insert it
      */
     void broad_phase()
     {
@@ -216,29 +220,27 @@ class World
         for (std::size_t i = 0; i < bodies.size(); ++i)
             extents[i] = detail::get_extents(*bodies[i]);
 
-        for (std::size_t i = 0; i < bodies.size(); ++i) {
-            Body& bi = *bodies[i];
+        auto it = arbiters.begin();
+
+        for (std::size_t i = 0; i < bodies.size(); ++i)
             for (std::size_t j = i + 1; j < bodies.size(); ++j) {
-                Body& bj = *bodies[j];
+                Body& body1 = *bodies[i];
+                Body& body2 = *bodies[j];
 
-                if (detail::is_static(bi) and detail::is_static(bj))
-                    continue;
+                bool near = not(detail::is_static(body1) and
+                                detail::is_static(body2)) and
+                            std::fabs(body2.position.x - body1.position.x) <=
+                                extents[i].x + extents[j].x and
+                            std::fabs(body2.position.y - body1.position.y) <=
+                                extents[i].y + extents[j].y;
 
-                Body_Pair pair = make_body_pair(bi, bj);
-
-                float dx = std::fabs(bj.position.x - bi.position.x);
-                float dy = std::fabs(bj.position.y - bi.position.y);
-                if (dx > extents[i].x + extents[j].x or
-                    dy > extents[i].y + extents[j].y)
-                    erase_arbiter(pair);
-                else
-                    update_arbiter(pair);
+                it = near ? update_arbiter(it, make_arbiter(body1, body2))
+                          : erase_arbiter(it, body1, body2);
             }
-        }
     }
 
   public:
-    // bodies that touch, sorted
+    // bodies that touch, in the order they were added
     Static_Vector<Arbiter, Max_Arbiters> arbiters;
     Static_Vector<Body*, Max_Bodies> bodies;
     Static_Vector<Joint*, Max_Joints> joints;
@@ -250,52 +252,44 @@ class World
     using Arbiters = Static_Vector<Arbiter, Max_Arbiters>;
 
     /**
-     * @brief Get the position of a pair's arbiter, or where to insert it
-     */
-    typename Arbiters::iterator find_arbiter(Body_Pair const& pair)
-    {
-        return std::lower_bound(arbiters.begin(), arbiters.end(), pair);
-    }
-
-    /**
-     * @brief Check if a position is the arbiter of a pair
+     * @brief Check if a position is the arbiter of two bodies
      */
     bool is_arbiter_of(typename Arbiters::const_iterator it,
-        Body_Pair const& pair) const
+        Body const& body1,
+        Body const& body2) const
     {
-        return it != arbiters.end() and it->body1 == pair.body1 and
-               it->body2 == pair.body2;
+        return it != arbiters.end() and it->body1 == &body1 and
+               it->body2 == &body2;
     }
 
     /**
-     * @brief Erase the arbiter of a pair, if there is one
+     * @brief Erase the arbiter of two bodies if it is at a position, and get
+     * the position of the next arbiter
      */
-    void erase_arbiter(Body_Pair const& pair)
+    typename Arbiters::iterator erase_arbiter(typename Arbiters::iterator it,
+        Body const& body1,
+        Body const& body2)
     {
-        auto it = find_arbiter(pair);
-        if (is_arbiter_of(it, pair))
-            arbiters.erase(it);
+        return is_arbiter_of(it, body1, body2) ? arbiters.erase(it) : it;
     }
 
     /**
-     * @brief Insert or update the arbiter of a pair, or erase it if the bodies
-     * do not touch
+     * @brief Insert, update, or erase the arbiter at a position, and get the
+     * position of the next arbiter
      */
-    void update_arbiter(Body_Pair const& pair)
+    typename Arbiters::iterator update_arbiter(typename Arbiters::iterator it,
+        Arbiter const& arbiter)
     {
-        Arbiter arbiter = make_arbiter(pair);
-        auto it = find_arbiter(pair);
-        bool found = is_arbiter_of(it, pair);
+        if (arbiter.num_contacts == 0)
+            return erase_arbiter(it, *arbiter.body1, *arbiter.body2);
 
-        if (arbiter.num_contacts == 0) {
-            if (found)
-                arbiters.erase(it);
-        } else if (found) {
+        if (is_arbiter_of(it, *arbiter.body1, *arbiter.body2)) {
             update_contacts(
                 *it, settings, arbiter.contacts, arbiter.num_contacts);
-        } else {
-            arbiters.insert(it, arbiter);
+            return it + 1;
         }
+
+        return arbiters.insert(it, arbiter) ? it + 1 : it;
     }
 };
 

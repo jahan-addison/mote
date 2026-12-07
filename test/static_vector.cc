@@ -50,20 +50,6 @@ TEST_CASE("static_vector.h: Static_Vector::erase")
     CHECK(v[0] == 2);
 }
 
-TEST_CASE("static_vector.h: Static_Vector::swap_erase")
-{
-    Vector v;
-    v.push_back(1);
-    v.push_back(2);
-    v.push_back(3);
-    auto const* it = v.swap_erase(v.begin());
-    CHECK(*it == 3);
-    CHECK(v.size() == 2);
-    CHECK(v[1] == 2);
-    it = v.swap_erase(v.begin() + 1);
-    CHECK(it == v.end());
-}
-
 TEST_CASE("static_vector.h: Static_Vector::clear")
 {
     Vector v;
