@@ -1,0 +1,18 @@
+// Just a report of how many checkers are run
+checkersReport
+
+// This just warns that cppcheck isn't exhaustive and it still appears in exhaustive mode
+normalCheckLevelMaxBranches
+
+useInitializationList
+
+// Causes false positives
+unusedStructMember
+functionStatic
+derefInvalidIteratorRedundantCheck
+
+// ignore dependencies
+// Use ** to match path separators (folders) for Cppcheck 2.18+
+*:*/**test**
+*:*/**cpm_modules**
+*:*/**_deps**
