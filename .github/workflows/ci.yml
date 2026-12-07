@@ -43,14 +43,10 @@ jobs:
         with:
           cmake-version: '4.x.x'
 
-      - name: setup python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-
       - name: install extras
         if: matrix.compiler == 'g++'
         run: |
+          sudo apt-get update -y
           sudo apt-get install -y valgrind
 
       - name: configure build
@@ -62,7 +58,7 @@ jobs:
           cmake -Bbuild -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DIWYU=OFF -DCMAKE_BUILD_TYPE=Debug $SANDFLAGS -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: build
-        run: cmake --build build -j$(nproc)
+        run: cmake --build build -j"$(nproc)"
 
       - name: test
         run: |
@@ -74,6 +70,43 @@ jobs:
         run: |
           valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1 ./build/test_suite
 
+  build-embedded:
+    name: ${{ matrix.cpu.name }} / C++${{ matrix.standard }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        standard: [17, 20]
+        cpu:
+          - { name: "Cortex-M7", flags: "-mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard" }
+          - { name: "Cortex-M4F", flags: "-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard" }
+          - { name: "Cortex-M0+", flags: "-mcpu=cortex-m0plus" }
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: install arm-none-eabi-g++
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y gcc-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+      - name: build
+        run: |
+          arm-none-eabi-g++ -std=c++${{ matrix.standard }} ${{ matrix.cpu.flags }} -mthumb -O2 \
+            -fno-exceptions -fno-rtti -Wall -Wextra -Wpedantic -Wshadow -Wconversion \
+            -Wdouble-promotion -Werror -I. -c test/embedded.cc -o embedded.o
+
+      - name: size
+        run: arm-none-eabi-size embedded.o
+
+      # the heap, exceptions, and double-precision math
+      - name: forbidden symbols
+        run: |
+          arm-none-eabi-nm -u embedded.o > symbols.txt
+          cat symbols.txt
+          ! grep -E ' (malloc|calloc|realloc|free|_Zn|_Zd|__cxa_|_Unwind|__aeabi_d|__aeabi_f2d)' symbols.txt
+
   build-macos:
     name: ${{ matrix.platform.name }} / ${{ matrix.compiler }}
     runs-on: ${{ matrix.platform.os }}
@@ -82,9 +115,6 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          # - platform: { name: "x86_64 macOS", os: macos-26-intel, arch: x86_64 }
-          #   compiler: clang++
-          #   cxx: clang++
           - platform: { name: "ARM64 macOS", os: macos-latest, arch: arm64 }
             compiler: clang++
             cxx: clang++
@@ -100,28 +130,9 @@ jobs:
         with:
           cmake-version: '4.x.x'
 
-      - name: setup python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-
-      - name: install extras
-        if: matrix.platform.name == 'x86_64 macOS'
-        run: |
-          brew install llvm@20 lcov
-          export PATH="/opt/homebrew/opt/llvm@20/bin:/opt/homebrew/bin:/opt/homebrew/opt/llvm/bin:$HOME/.local/bin:$PATH"
-
-          llvm-cov --version
-          llvm-profdata --version
-
       - name: configure build
         run: |
-          COVERAGE=""
-          if [[ "${{ matrix.platform.name }}" == "x86_64 macOS" ]]; then
-            COVERAGE="-DENABLE_TEST_COVERAGE=ON"
-            export CMAKE_PREFIX_PATH="/opt/homebrew/opt/llvm@20"
-          fi
-          cmake -Bbuild -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DIWYU=OFF -DCMAKE_BUILD_TYPE=Debug "-DUSE_SANITIZER=Address;Undefined" $COVERAGE -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake -Bbuild -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DIWYU=OFF -DCMAKE_BUILD_TYPE=Debug "-DUSE_SANITIZER=Address;Undefined" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: build
         run: cmake --build build -j2
@@ -130,24 +141,3 @@ jobs:
         run: |
           ./build/test_suite
           ./build/test_suite_cpp20
-
-      # Coverage analysis:
-
-      # - name: build coverage
-      #   if: |
-      #     github.ref == 'refs/heads/master' &&
-      #     matrix.platform.name == 'x86_64 macOS'
-      #   run: |
-      #     cmake --build build -j2
-      #     cmake --build build --target coverage
-
-      # - name: deploy
-      #   uses: peaceiris/actions-gh-pages@v4
-      #   if: |
-      #     github.ref == 'refs/heads/master' &&
-      #     matrix.platform.name == 'x86_64 macOS'
-      #   with:
-      #     github_token: ${{ secrets.GITHUB_TOKEN }}
-      #     publish_dir: ./build/coverage_report
-      #     publish_branch: gh-pages
-      #     force_orphan: true
