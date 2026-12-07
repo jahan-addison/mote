@@ -43,7 +43,19 @@ thud/
 └── world.h
 ```
 
-### Box2D-lite modified for embedded devices
+## Installation
+
+With [CPM](https://github.com/cpm-cmake/CPM.cmake):
+
+```cmake
+cpmaddpackage("gh:jahan-addison/thud@0.1.0")
+target_link_libraries(my_game PRIVATE thud::thud)
+```
+
+Alternatively, copy the `thud/` folder into your project.
+
+
+## Box2D-lite modified for embedded devices
 
 Box2D-lite is a minimal rigid body physics engine by Erin Catto, from his GDC 2006 presentation. It solves contacts and joints with sequential impulses over a fixed timestep, and caches contacts between steps, which makes it well-suited for embedded devices.
 
@@ -55,17 +67,6 @@ What's different in thud:
 * **Removing bodies** - `World::remove` removes a single body with its contacts and joints, such as a bullet that left the screen
 * **Two-stage broad phase** - most pairs of bodies are rejected before the full collision test, see [Broad phase](#broad-phase)
 * **Solver settings** - each world has its settings, rather than one set for the whole program
-
-## Installation
-
-With [CPM](https://github.com/cpm-cmake/CPM.cmake):
-
-```cmake
-cpmaddpackage("gh:jahan-addison/thud@0.1.0")
-target_link_libraries(my_game PRIVATE thud::thud)
-```
-
-Alternatively, copy the `thud/` folder into your project.
 
 ## Bodies
 
@@ -253,9 +254,19 @@ There are no false negatives, and a false positive falls through to the SAT.
 
 Only pairs with overlapping AABBs reach `collide`. When it finds contacts, the pair's arbiter is added, or updated with the impulses of the last step. Otherwise, the arbiter is removed.
 
+## Examples
+
+There are 3 examples in [examples/](examples):
+
+* [falling_box.cc](examples/falling_box.cc) - a box falls and comes to rest on the floor
+* [stack.cc](examples/stack.cc) - a stack of boxes stands, until a heavy box knocks it over
+* [sensor.cc](examples/sensor.cc) - a player collects a coin
+
+After a [build](#build), run one with `./build/examples/falling_box`.
+
 ## Build
 
-You only need to build thud to run its tests:
+You only need to build thud to run its tests and examples:
 
 ```bash
 cmake -Bbuild -DCMAKE_BUILD_TYPE=Debug -DUSE_SANITIZER="Address;Undefined"
@@ -263,6 +274,26 @@ cmake --build build
 ./build/test_suite
 ./build/test_suite_cpp20
 ```
+
+### Tests
+
+The tests are in [test/](test), and run twice, as C++17 in `test_suite` and as C++20 in `test_suite_cpp20`.
+
+They check the math, the contacts between boxes, and the simulation itself, such as that a box does not sink through the floor and a joint holds its bodies together. In addition, they check what happens when a world is full, or a body is removed with its contacts and joints.
+
+In CI, the tests run on Linux and macOS with sanitizers or Valgrind, which fail on memory errors and undefined behavior.
+
+### Embedded builds
+
+CI also compiles the library for 3 processors, the Cortex-M7 (the Teensy 4.1), Cortex-M4F, and Cortex-M0+. The build **fails** if the library uses:
+
+* **The heap** - `new`, `delete`, `malloc`, or `free`
+* **Exceptions or RTTI** - `throw`, `typeid`, or `dynamic_cast`
+* **Double-precision math** - a `double` is slow without hardware support, so everything is a `float`
+
+Exceptions, RTTI, and implicit conversions to `double` are compiler errors. Otherwise, the `forbidden symbols` step prints the function that was used, such as `malloc`, or `__aeabi_dmul` for a `double` multiplication.
+
+**Note**: The embedded builds are only compiled, not run.
 
 ## License
 
