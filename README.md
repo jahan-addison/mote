@@ -1,6 +1,6 @@
-# thud
+# Mote
 
-`thud` is a tiny 2D physics engine for microcontrollers, derived from [box2d-lite](https://github.com/erincatto/box2d-lite). It's header-only and supports C++17 and later, with no heap, exceptions, RTTI, or dependencies.
+`Mote` is a tiny 2D physics engine for microcontrollers, derived from [box2d-lite](https://github.com/erincatto/box2d-lite). It's header-only and supports C++17 and later, with no heap, exceptions, RTTI, or dependencies.
 
 I wrote it for [pulse2d](https://github.com/jahan-addison/pulse2d), my game engine for the Teensy 4.1. Check out the pilot, too, a real 2d spaceshooter game using the physics engine: [asterisk](https://github.com/jahan-addison/asterisk).
 
@@ -10,13 +10,13 @@ A rigid body engine with boxes, joints, sensors, and kinematic bodies:
 
 ```cpp
 #include <Arduino.h>
-#include <thud/thud.h>
+#include <mote/mote.h>
 
 // up to 8 bodies, 2 joints, and 16 contacts
-thud::World<8, 2, 16> world({ 0.0f, -10.0f });
+mote::World<8, 2, 16> world({ 0.0f, -10.0f });
 
-thud::Body ground({ 10.0f, 1.0f });   // immovable
-thud::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
+mote::Body ground({ 10.0f, 1.0f });   // immovable
+mote::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
 
 void setup()
 {
@@ -36,8 +36,8 @@ void loop()
 Here, the `box` falls and comes to rest on the `ground`.
 
 ```
-thud/
-├── thud.h            Includes the library
+mote/
+├── mote.h            Includes the library
 ├── math.h            Vec2, Mat22
 ├── static_vector.h   Fixed-capacity storage
 ├── settings.h        Solver settings
@@ -53,18 +53,18 @@ thud/
 With [CPM](https://github.com/cpm-cmake/CPM.cmake):
 
 ```cmake
-cpmaddpackage("gh:jahan-addison/thud@0.1.0")
-target_link_libraries(my_game PRIVATE thud::thud)
+cpmaddpackage("gh:jahan-addison/mote@0.2.0")
+target_link_libraries(my_game PRIVATE mote::mote)
 ```
 
-Alternatively, copy the `thud/` folder into your project.
+Alternatively, copy the single header, [single_include/mote/mote.h](single_include/mote/mote.h), into your project.
 
 
 ## Box2D-lite modified for embedded devices
 
 Box2D-lite is a minimal rigid body physics engine by Erin Catto, from his GDC 2006 presentation. It solves contacts and joints with sequential impulses over a fixed timestep, and caches contacts between steps, which makes it well-suited for embedded devices.
 
-What's different in thud:
+What's different in Mote:
 
 * **No heap allocation** - `std::vector` and `std::map` are replaced with fixed-capacity storage, sized by the template parameters of `World`
 * **Sensors** - non-solid bodies that detect overlaps, see [Sensors](#sensors)
@@ -89,14 +89,14 @@ A `Body` is a solid rectangle, the only shape the engine supports. You describe 
 A `Body` without a mass is immovable. Use this for walls, floors, and any fixed platform:
 
 ```cpp
-thud::Body floor({ 5.0f, 0.5f });
+mote::Body floor({ 5.0f, 0.5f });
 floor.position = { 0.0f, -4.0f };
 ```
 
 To make a body respond to gravity and collisions, give it a mass in kg:
 
 ```cpp
-thud::Body box({ 1.0f, 1.0f }, 2.0f); // 1 x 1, 2 kg
+mote::Body box({ 1.0f, 1.0f }, 2.0f); // 1 x 1, 2 kg
 box.position = { 0.0f, 3.0f };
 ```
 
@@ -129,7 +129,7 @@ box.friction = 0.8f;
 A `World` has every body, joint, and contact of the simulation, and runs the solver each step.
 
 ```cpp
-thud::World<> world({ 0.0f, -10.0f }); // gravity
+mote::World<> world({ 0.0f, -10.0f }); // gravity
 ```
 
 Its capacities are template parameters. The default, `World<>`, is 64 bodies, 32 joints, and 64 contacts.
@@ -198,7 +198,7 @@ A `Joint` pins two bodies together at a point in the world, so they can swing bu
 Create one with the bodies and the anchor point, then add the joint to the world after its bodies:
 
 ```cpp
-thud::Joint hinge(floor, box, { 0.0f, 1.0f }); // pinned at (0, 1)
+mote::Joint hinge(floor, box, { 0.0f, 1.0f }); // pinned at (0, 1)
 world.add(hinge);
 ```
 
@@ -217,7 +217,7 @@ hinge.softness = 0.01f;
 A sensor is a non-solid body that detects overlaps. Other bodies pass through it freely, but the overlap is still in `world.arbiters()`.
 
 ```cpp
-thud::Body coin;
+mote::Body coin;
 coin.position = { 2.0f, 0.0f };
 coin.is_sensor = true;
 world.add(coin);
@@ -271,7 +271,7 @@ After a [build](#build), run one with `./build/examples/falling_box`.
 
 ## Build
 
-You only need to build thud to run its tests and examples:
+You only need to build Mote to run its tests and examples:
 
 ```bash
 cmake -Bbuild -DCMAKE_BUILD_TYPE=Debug -DUSE_SANITIZER="Address;Undefined"
@@ -279,6 +279,16 @@ cmake --build build
 ./build/test_suite
 ./build/test_suite_cpp20
 ```
+
+### Single header
+
+After you change the library, update the single header:
+
+```bash
+cmake --build build --target single_header
+```
+
+The header is generated with [amalgamate.py](scripts/amalgamate/amalgamate.py), and CI **fails** if it's out of date.
 
 ### Tests
 

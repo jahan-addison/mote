@@ -20,7 +20,7 @@
  *
  *  Example:
  *
- *    thud::Static_Vector<int, 2> v;
+ *    mote::Static_Vector<int, 2> v;
  *    v.push_back(1); // true
  *    v.push_back(2); // true
  *    v.push_back(3); // false
@@ -28,7 +28,7 @@
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 /**
  * @brief Vector with a fixed capacity, where its size never exceeds N
@@ -100,4 +100,4 @@ class Static_Vector
     std::size_t size_{ 0 };
 };
 
-} // namespace thud
+} // namespace mote

@@ -7,9 +7,9 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/static_vector.h>
+#include <mote/static_vector.h>
 
-using Vector = thud::Static_Vector<int, 3>;
+using Vector = mote::Static_Vector<int, 3>;
 
 TEST_CASE("static_vector.h: Static_Vector::push_back")
 {

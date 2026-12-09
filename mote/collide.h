@@ -10,8 +10,8 @@
 
 #include <array>       // for array
 #include <cstdint>     // for uint8_t
-#include <thud/body.h> // for Body
-#include <thud/math.h> // for Vec2, Mat22, dot, abs_val
+#include <mote/body.h> // for Body
+#include <mote/math.h> // for Vec2, Mat22, dot, abs_val
 #include <utility>     // for swap
 
 /****************************************************************************
@@ -25,12 +25,12 @@
  *
  *  Example:
  *
- *    thud::Body a; // 1x1, at (0, 0)
- *    thud::Body b;
+ *    mote::Body a; // 1x1, at (0, 0)
+ *    mote::Body b;
  *    b.position = { 0.9f, 0.0f };
  *
- *    thud::Contacts contacts;
- *    thud::collide(contacts, a, b); // 2
+ *    mote::Contacts contacts;
+ *    mote::collide(contacts, a, b); // 2
  *
  *  Becomes:
  *
@@ -39,7 +39,7 @@
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 // Box vertices and edges:
 //
@@ -416,4 +416,4 @@ inline int collide(Contacts& contacts, Body const& a, Body const& b)
     return num_contacts;
 }
 
-} // namespace thud
+} // namespace mote

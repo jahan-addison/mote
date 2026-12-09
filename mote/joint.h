@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include <thud/arbiter.h>  // for apply_impulse_to_bodies, get_relative_velocity
-#include <thud/body.h>     // for Body
-#include <thud/math.h>     // for Mat22, Vec2
-#include <thud/settings.h> // for Settings
+#include <mote/arbiter.h>  // for apply_impulse_to_bodies, get_relative_velocity
+#include <mote/body.h>     // for Body
+#include <mote/math.h>     // for Mat22, Vec2
+#include <mote/settings.h> // for Settings
 
 /****************************************************************************
  * Joint
@@ -21,14 +21,14 @@
  *
  *  Example:
  *
- *    thud::Joint pin(ceiling, lamp, { 0.0f, 1.0f }); // pinned at (0, 1)
+ *    mote::Joint pin(ceiling, lamp, { 0.0f, 1.0f }); // pinned at (0, 1)
  *    world.add(pin);
  *
  *    pin.softness = 0.01f; // some give, like a spring
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 /**
  * @brief Pin that holds two bodies together at an anchor
@@ -140,4 +140,4 @@ inline void apply_impulse(Joint& joint)
     joint.P += impulse;
 }
 
-} // namespace thud
+} // namespace mote

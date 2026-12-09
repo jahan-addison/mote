@@ -9,10 +9,10 @@
 #pragma once
 
 #include <cmath>           // for sqrt
-#include <thud/body.h>     // for Body
-#include <thud/collide.h>  // for Contacts, Contact, collide
-#include <thud/math.h>     // for Vec2, dot, cross, clamp, max_val, min_val
-#include <thud/settings.h> // for Settings
+#include <mote/body.h>     // for Body
+#include <mote/collide.h>  // for Contacts, Contact, collide
+#include <mote/math.h>     // for Vec2, dot, cross, clamp, max_val, min_val
+#include <mote/settings.h> // for Settings
 
 /****************************************************************************
  * Arbiter
@@ -33,7 +33,7 @@
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 /**
  * @brief Contact between two bodies, with up to two contact points
@@ -231,4 +231,4 @@ inline void apply_impulse(Arbiter& arbiter, Settings const& settings)
     }
 }
 
-} // namespace thud
+} // namespace mote

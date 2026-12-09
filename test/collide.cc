@@ -7,15 +7,15 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/body.h>
-#include <thud/collide.h>
-#include <thud/math.h>
+#include <mote/body.h>
+#include <mote/collide.h>
+#include <mote/math.h>
 
-using namespace thud;
+using namespace mote;
 
 TEST_CASE("collide.h: collide returns 0 for clearly separated boxes")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -27,14 +27,14 @@ TEST_CASE("collide.h: collide returns 0 for clearly separated boxes")
     a.position = { 0.0f, 0.0f };
     b.position = { 5.0f, 0.0f }; // 5 units apart; extents are 0.5 each
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     CHECK(n == 0);
 }
 
 TEST_CASE("collide.h: collide returns 0 for boxes separated in y")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -46,14 +46,14 @@ TEST_CASE("collide.h: collide returns 0 for boxes separated in y")
     a.position = { 0.0f, 0.0f };
     b.position = { 0.0f, 10.0f };
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     CHECK(n == 0);
 }
 
 TEST_CASE("collide.h: collide returns contacts for overlapping boxes")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -66,7 +66,7 @@ TEST_CASE("collide.h: collide returns contacts for overlapping boxes")
     b.position = { 0.3f,
         0.0f }; // centers 0.3 apart; h=0.25 each -> 0.2 overlap
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     CHECK(n > 0);
 }
@@ -74,7 +74,7 @@ TEST_CASE("collide.h: collide returns contacts for overlapping boxes")
 TEST_CASE("collide.h: collide returns contacts for vertically "
           "overlapping boxes")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -87,14 +87,14 @@ TEST_CASE("collide.h: collide returns contacts for vertically "
     b.position = { 0.0f,
         0.3f }; // centers 0.3 apart; h=0.25 each -> 0.2 overlap
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     CHECK(n > 0);
 }
 
 TEST_CASE("collide.h: collide contact count is at most 2")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -106,7 +106,7 @@ TEST_CASE("collide.h: collide contact count is at most 2")
     a.position = { 0.0f, 0.0f };
     b.position = { 0.5f, 0.0f };
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     CHECK(n <= 2);
 }
@@ -114,7 +114,7 @@ TEST_CASE("collide.h: collide contact count is at most 2")
 TEST_CASE("collide.h: collide separation is negative when boxes overlap")
 {
     // separation < 0 means the boxes are penetrating each other
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -126,7 +126,7 @@ TEST_CASE("collide.h: collide separation is negative when boxes overlap")
     a.position = { 0.0f, 0.0f };
     b.position = { 0.3f, 0.0f }; // h=0.25 each -> 0.2 overlap
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     REQUIRE(n > 0);
 
@@ -137,7 +137,7 @@ TEST_CASE("collide.h: collide separation is negative when boxes overlap")
 TEST_CASE("collide.h: collide separation is proportional to overlap depth")
 {
     // more overlap should produce a more negative separation value
-    thud::Body a, b1, b2;
+    mote::Body a, b1, b2;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -155,7 +155,7 @@ TEST_CASE("collide.h: collide separation is proportional to overlap depth")
     b1.position = { 0.4f, 0.0f }; // h=0.25 each -> 0.1 overlap
     b2.position = { 0.1f, 0.0f }; // h=0.25 each -> 0.4 overlap (deeper)
 
-    thud::Contacts c1, c2;
+    mote::Contacts c1, c2;
     int n1 = collide(c1, a, b1);
     int n2 = collide(c2, a, b2);
 
@@ -169,7 +169,7 @@ TEST_CASE("collide.h: collide separation is proportional to overlap depth")
 TEST_CASE("collide.h: collide normal points from A toward B (x axis)")
 {
     // B is to the right of A - normal should point in +x
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -182,7 +182,7 @@ TEST_CASE("collide.h: collide normal points from A toward B (x axis)")
     b.position = { 0.4f,
         0.0f }; // h=0.25 each -> 0.1 overlap; B is to the right
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     REQUIRE(n > 0);
 
@@ -193,7 +193,7 @@ TEST_CASE("collide.h: collide normal points from A toward B (x axis)")
 TEST_CASE("collide.h: collide normal points from A toward B (y axis)")
 {
     // B is above A - normal should point in +y
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -205,7 +205,7 @@ TEST_CASE("collide.h: collide normal points from A toward B (y axis)")
     a.position = { 0.0f, 0.0f };
     b.position = { 0.0f, 0.4f }; // h=0.25 each -> 0.1 overlap; B is above
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     REQUIRE(n > 0);
 
@@ -215,7 +215,7 @@ TEST_CASE("collide.h: collide normal points from A toward B (y axis)")
 
 TEST_CASE("collide.h: collide contact normal is a unit vector")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -227,7 +227,7 @@ TEST_CASE("collide.h: collide contact normal is a unit vector")
     a.position = { 0.0f, 0.0f };
     b.position = { 0.3f, 0.0f }; // h=0.25 each -> 0.2 overlap
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     REQUIRE(n > 0);
 
@@ -242,7 +242,7 @@ TEST_CASE("collide.h: collide produces two contacts for wide "
     // Two wide boxes overlapping along the y axis - both corners of the
     // incident edge are within the reference face, so both contact points
     // should survive the clip.
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 2.0f, 0.5f },
         1.0f
@@ -255,7 +255,7 @@ TEST_CASE("collide.h: collide produces two contacts for wide "
     b.position = { 0.0f,
         0.4f }; // h_y=0.25 each -> 0.1 overlap; wide face -> 2 contacts
 
-    thud::Contacts contacts;
+    mote::Contacts contacts;
     int n = collide(contacts, a, b);
     CHECK(n == 2);
 }
@@ -263,7 +263,7 @@ TEST_CASE("collide.h: collide produces two contacts for wide "
 TEST_CASE("collide.h: collide works when one box is rotated")
 {
     // rotate b by 45 degrees; it should still overlap if close enough
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -276,8 +276,8 @@ TEST_CASE("collide.h: collide works when one box is rotated")
     b.position = { 0.5f, 0.0f };
     b.rotation = k_pi / 4.0f;
 
-    thud::Contacts contacts;
-    int n = thud::collide(contacts, a, b);
+    mote::Contacts contacts;
+    int n = mote::collide(contacts, a, b);
     // may or may not overlap at this distance - just must not crash
     CHECK(n >= 0);
     CHECK(n <= 2);

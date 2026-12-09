@@ -7,27 +7,27 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/body.h>
+#include <mote/body.h>
 
 #include <cmath>
 #include <initializer_list>
 
 TEST_CASE("body.h: Shape is immovable without a mass")
 {
-    thud::Shape shape({ 2.0f, 0.5f });
+    mote::Shape shape({ 2.0f, 0.5f });
     CHECK(shape.width().x == 2.0f);
     CHECK(shape.width().y == 0.5f);
-    CHECK(shape.mass() == thud::k_immovable);
+    CHECK(shape.mass() == mote::k_immovable);
     CHECK(shape.inv_mass() == 0.0f);
     CHECK(shape.inv_i() == 0.0f);
 }
 
 TEST_CASE("body.h: Shape is immovable with an invalid mass")
 {
-    for (float mass : { 0.0f, -1.0f, NAN, INFINITY, thud::k_immovable }) {
+    for (float mass : { 0.0f, -1.0f, NAN, INFINITY, mote::k_immovable }) {
         CAPTURE(mass);
-        thud::Shape shape({ 1.0f, 1.0f }, mass);
-        CHECK(shape.mass() == thud::k_immovable);
+        mote::Shape shape({ 1.0f, 1.0f }, mass);
+        CHECK(shape.mass() == mote::k_immovable);
         CHECK(shape.inv_mass() == 0.0f);
         CHECK(shape.inv_i() == 0.0f);
     }
@@ -35,32 +35,32 @@ TEST_CASE("body.h: Shape is immovable with an invalid mass")
 
 TEST_CASE("body.h: Shape::inv_mass")
 {
-    CHECK(thud::Shape({ 0.5f, 0.5f }, 4.0f).inv_mass() == 0.25f);
-    CHECK(thud::Shape({ 0.5f, 0.5f }, 8.0f).inv_mass() == 0.125f);
+    CHECK(mote::Shape({ 0.5f, 0.5f }, 4.0f).inv_mass() == 0.25f);
+    CHECK(mote::Shape({ 0.5f, 0.5f }, 8.0f).inv_mass() == 0.125f);
 }
 
 TEST_CASE("body.h: Shape::inv_i")
 {
     // inertia = mass * (w.x^2 + w.y^2) / 12
-    CHECK(thud::Shape({ 1.0f, 1.0f }, 12.0f).inv_i() == doctest::Approx(0.5f));
+    CHECK(mote::Shape({ 1.0f, 1.0f }, 12.0f).inv_i() == doctest::Approx(0.5f));
     // a heavier or wider box is harder to spin
-    CHECK(thud::Shape({ 1.0f, 1.0f }, 24.0f).inv_i() == doctest::Approx(0.25f));
+    CHECK(mote::Shape({ 1.0f, 1.0f }, 24.0f).inv_i() == doctest::Approx(0.25f));
     CHECK(
-        thud::Shape({ 2.0f, 2.0f }, 12.0f).inv_i() == doctest::Approx(0.125f));
+        mote::Shape({ 2.0f, 2.0f }, 12.0f).inv_i() == doctest::Approx(0.125f));
     // a box without a size never spins
-    CHECK(thud::Shape({ 0.0f, 0.0f }, 1.0f).inv_i() == 0.0f);
+    CHECK(mote::Shape({ 0.0f, 0.0f }, 1.0f).inv_i() == 0.0f);
 }
 
 TEST_CASE("body.h: Shape is constexpr")
 {
-    constexpr thud::Shape shape({ 1.0f, 1.0f }, 4.0f);
+    constexpr mote::Shape shape({ 1.0f, 1.0f }, 4.0f);
     static_assert(shape.inv_mass() == 0.25f);
     CHECK(shape.mass() == 4.0f);
 }
 
 TEST_CASE("body.h: Body default constructor is immovable and at rest")
 {
-    thud::Body b;
+    mote::Body b;
     CHECK(b.shape.width().x == 1.0f);
     CHECK(b.shape.width().y == 1.0f);
     CHECK(b.shape.inv_mass() == 0.0f);
@@ -80,18 +80,18 @@ TEST_CASE("body.h: Body default constructor is immovable and at rest")
 
 TEST_CASE("body.h: Body constructor sets the shape")
 {
-    thud::Body floor({ 10.0f, 1.0f });
+    mote::Body floor({ 10.0f, 1.0f });
     CHECK(floor.shape.width().x == 10.0f);
     CHECK(floor.shape.inv_mass() == 0.0f);
 
-    thud::Body box({ 1.0f, 2.0f }, 4.0f);
+    mote::Body box({ 1.0f, 2.0f }, 4.0f);
     CHECK(box.shape.width().y == 2.0f);
     CHECK(box.shape.inv_mass() == 0.25f);
 }
 
 TEST_CASE("body.h: Body keeps its motion with a new shape")
 {
-    thud::Body b({ 1.0f, 1.0f }, 1.0f);
+    mote::Body b({ 1.0f, 1.0f }, 1.0f);
     b.position = { 10.0f, 5.0f };
     b.velocity = { 3.0f, 3.0f };
 
@@ -108,7 +108,7 @@ TEST_CASE("body.h: Body keeps its motion with a new shape")
 
 TEST_CASE("body.h: Body::add_force")
 {
-    thud::Body b({ 0.5f, 0.5f }, 1.0f);
+    mote::Body b({ 0.5f, 0.5f }, 1.0f);
     b.add_force({ 1.0f, 0.0f });
     b.add_force({ 2.0f, 3.0f });
     CHECK(b.force.x == 3.0f);

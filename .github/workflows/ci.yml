@@ -12,6 +12,33 @@ on:
       - master
 
 jobs:
+  single-header:
+    name: single header
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: generate
+        run: |
+          python3 scripts/amalgamate/amalgamate.py -c scripts/amalgamate/config.json \
+            -s . -p scripts/amalgamate/prologue.h
+
+      # the committed header is the one generated from mote/
+      - name: up to date
+        run: git diff --exit-code single_include
+
+      - name: build
+        run: |
+          for standard in 17 20; do
+            for example in examples/*.cc; do
+              g++ -std=c++$standard -Wall -Wextra -Wpedantic -Werror \
+                -Isingle_include "$example" -o example
+              ./example
+            done
+          done
+
   build-linux:
     name: ${{ matrix.platform.name }} / ${{ matrix.compiler }}
     runs-on: ${{ matrix.platform.os }}

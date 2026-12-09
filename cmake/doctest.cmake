@@ -10,7 +10,7 @@ file(GLOB_RECURSE test_sources CONFIGURE_DEPENDS
 # Add a test suite compiled with a C++ standard, such as 17.
 function(add_test_suite target output_name standard)
   add_executable(${target} ${test_sources})
-  target_link_libraries(${target} PRIVATE thud::thud doctest::doctest)
+  target_link_libraries(${target} PRIVATE mote::mote doctest::doctest)
   set_target_properties(
     ${target}
     PROPERTIES CXX_STANDARD ${standard}
@@ -25,8 +25,8 @@ endfunction()
 add_test_suite(Test_Suite test_suite 17)
 add_test_suite(Test_Suite_CPP20 test_suite_cpp20 20)
 
-target_compile_definitions(Test_Suite PRIVATE THUD_TEST_STANDARD=201703L)
-target_compile_definitions(Test_Suite_CPP20 PRIVATE THUD_TEST_STANDARD=202002L)
+target_compile_definitions(Test_Suite PRIVATE MOTE_TEST_STANDARD=201703L)
+target_compile_definitions(Test_Suite_CPP20 PRIVATE MOTE_TEST_STANDARD=202002L)
 
 if(ENABLE_TEST_COVERAGE)
   message(STATUS "Clang coverage enabled: adding -fprofile-instr-generate")

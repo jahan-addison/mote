@@ -8,9 +8,9 @@
 #include <array>       // for array
 #include <cstddef>     // for size_t
 #include <cstdio>      // for printf
-#include <thud/thud.h> // for World, Body
+#include <mote/mote.h> // for World, Body
 
-using Stack = std::array<thud::Body, 5>;
+using Stack = std::array<mote::Body, 5>;
 
 void print(char const* title, Stack const& stack)
 {
@@ -24,9 +24,9 @@ void print(char const* title, Stack const& stack)
 // A stack of boxes stands for 5 seconds, until a heavy box knocks it over.
 int main()
 {
-    thud::World<8, 1, 32> world({ 0.0f, -10.0f });
+    mote::World<8, 1, 32> world({ 0.0f, -10.0f });
 
-    thud::Body floor({ 40.0f, 1.0f });
+    mote::Body floor({ 40.0f, 1.0f });
     world.add(floor);
 
     Stack stack;
@@ -43,7 +43,7 @@ int main()
         world.step(1.0f / 60.0f);
     print("standing:", stack);
 
-    thud::Body heavy({ 1.0f, 1.0f }, 20.0f);
+    mote::Body heavy({ 1.0f, 1.0f }, 20.0f);
     heavy.position = { -6.0f, 3.0f };
     heavy.velocity = { 8.0f, 0.0f };
     world.add(heavy);

@@ -16,27 +16,27 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 endif()
 
 project(
-  thud
-  VERSION 0.1.0
+  mote
+  VERSION 0.2.0
   LANGUAGES CXX)
 
 # ##############################################################################
 # Library
 # ##############################################################################
 
-add_library(thud INTERFACE)
-add_library(thud::thud ALIAS thud)
+add_library(mote INTERFACE)
+add_library(mote::mote ALIAS mote)
 
 target_include_directories(
-  thud INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
+  mote INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
 
-target_compile_features(thud INTERFACE cxx_std_17)
+target_compile_features(mote INTERFACE cxx_std_17)
 
 # MSVC needs /permissive- for `and`, `or`, and `not` in C++17.
-target_compile_options(thud INTERFACE $<$<CXX_COMPILER_ID:MSVC>:/permissive->)
+target_compile_options(mote INTERFACE $<$<CXX_COMPILER_ID:MSVC>:/permissive->)
 
 # The examples, tests, warnings, and tooling below are only for development. A
-# project that adds thud with CPM or add_subdirectory stops here.
+# project that adds Mote with CPM or add_subdirectory stops here.
 if(NOT CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
   return()
 endif()
@@ -139,6 +139,23 @@ else()
 endif()
 
 # ##############################################################################
+# Single header (cmake --build build --target single_header)
+# ##############################################################################
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  add_custom_target(
+    single_header
+    COMMAND ${Python3_EXECUTABLE} scripts/amalgamate/amalgamate.py -c
+            scripts/amalgamate/config.json -s . -p scripts/amalgamate/prologue.h
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Generating single_include/mote/mote.h"
+    VERBATIM)
+else()
+  message(STATUS "Python 3 not found: `single_header` target unavailable.")
+endif()
+
+# ##############################################################################
 # Examples
 # ##############################################################################
 
@@ -148,7 +165,7 @@ file(GLOB example_sources CONFIGURE_DEPENDS
 foreach(example_source ${example_sources})
   get_filename_component(example_name ${example_source} NAME_WE)
   add_executable(${example_name} ${example_source})
-  target_link_libraries(${example_name} PRIVATE thud::thud)
+  target_link_libraries(${example_name} PRIVATE mote::mote)
   set_target_properties(
     ${example_name}
     PROPERTIES CXX_STANDARD 17

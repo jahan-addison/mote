@@ -7,21 +7,21 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/arbiter.h>
-#include <thud/body.h>
-#include <thud/math.h>
-#include <thud/settings.h>
-#include <thud/world.h>
+#include <mote/arbiter.h>
+#include <mote/body.h>
+#include <mote/math.h>
+#include <mote/settings.h>
+#include <mote/world.h>
 
 #include <cmath>
 
-using namespace thud;
+using namespace mote;
 
 // Two dynamic boxes fully overlapping - guarantees contacts.
 struct Arbiter_Fixture
 {
-    thud::Body a;
-    thud::Body b;
+    mote::Body a;
+    mote::Body b;
 
     Arbiter_Fixture()
     {
@@ -43,7 +43,7 @@ struct Arbiter_Fixture
 TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: make_arbiter finds at least one contact")
 {
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     CHECK(arb.num_contacts > 0);
 }
 
@@ -52,7 +52,7 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 {
     a.friction = 0.4f;
     b.friction = 0.9f;
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     float expected = std::sqrt(0.4f * 0.9f);
     CHECK(arb.friction == doctest::Approx(expected));
 }
@@ -62,13 +62,13 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 {
     a.friction = 0.5f;
     b.friction = 0.5f;
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     CHECK(arb.friction == doctest::Approx(0.5f));
 }
 
 TEST_CASE("arbiter.h: make_arbiter separated bodies produce zero contacts")
 {
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -79,7 +79,7 @@ TEST_CASE("arbiter.h: make_arbiter separated bodies produce zero contacts")
         1.0f
     };
     b.position = { 5.0f, 0.0f }; // clearly separated
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     CHECK(arb.num_contacts == 0);
 }
 
@@ -87,10 +87,10 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: update_contacts carries impulses when warm_starting "
     "is on")
 {
-    thud::Settings settings;
+    mote::Settings settings;
     settings.warm_starting = true;
 
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     int n = arb.num_contacts;
     REQUIRE(n > 0);
 
@@ -102,8 +102,8 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 
     // update with a fresh set of contacts at the same geometry
     // - features will match, so impulses must be carried forward
-    thud::Arbiter fresh = thud::make_arbiter(a, b);
-    thud::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
+    mote::Arbiter fresh = mote::make_arbiter(a, b);
+    mote::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
 
     for (int i = 0; i < arb.num_contacts; ++i) {
         CHECK(arb.contacts[i].pn == doctest::Approx(1.0f));
@@ -115,10 +115,10 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: update_contacts zeroes impulses when warm_starting is "
     "off")
 {
-    thud::Settings settings;
+    mote::Settings settings;
     settings.warm_starting = false;
 
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     int n = arb.num_contacts;
     REQUIRE(n > 0);
 
@@ -127,8 +127,8 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
         arb.contacts[i].pt = 0.5f;
     }
 
-    thud::Arbiter fresh = thud::make_arbiter(a, b);
-    thud::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
+    mote::Arbiter fresh = mote::make_arbiter(a, b);
+    mote::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
 
     for (int i = 0; i < arb.num_contacts; ++i) {
         CHECK(arb.contacts[i].pn == 0.0f);
@@ -139,14 +139,14 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: update_contacts preserves contact count")
 {
-    thud::Settings settings;
+    mote::Settings settings;
     settings.warm_starting = true;
 
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     int n_before = arb.num_contacts;
 
-    thud::Arbiter fresh = thud::make_arbiter(a, b);
-    thud::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
+    mote::Arbiter fresh = mote::make_arbiter(a, b);
+    mote::update_contacts(arb, settings, fresh.contacts, fresh.num_contacts);
 
     CHECK(arb.num_contacts == n_before);
 }
@@ -154,11 +154,11 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: pre_step computes positive mass_normal")
 {
-    thud::Settings settings;
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Settings settings;
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
-    thud::pre_step(arb, settings, 60.0f);
+    mote::pre_step(arb, settings, 60.0f);
 
     for (int i = 0; i < arb.num_contacts; ++i)
         CHECK(arb.contacts[i].mass_normal > 0.0f);
@@ -167,11 +167,11 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 TEST_CASE_FIXTURE(Arbiter_Fixture,
     "arbiter.h: pre_step computes positive mass_tangent")
 {
-    thud::Settings settings;
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Settings settings;
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
-    thud::pre_step(arb, settings, 60.0f);
+    mote::pre_step(arb, settings, 60.0f);
 
     for (int i = 0; i < arb.num_contacts; ++i)
         CHECK(arb.contacts[i].mass_tangent > 0.0f);
@@ -179,14 +179,14 @@ TEST_CASE_FIXTURE(Arbiter_Fixture,
 
 TEST_CASE_FIXTURE(Arbiter_Fixture, "arbiter.h: pre_step sets non-negative bias")
 {
-    thud::Settings settings;
+    mote::Settings settings;
     // bias = -k_bias_factor * inv_dt * min(0, separation + 0.01)
     // separation is negative (overlapping) so bias should be non-negative
     // (it pushes bodies apart i.e. corrects in the direction of separation)
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
-    thud::pre_step(arb, settings, 60.0f);
+    mote::pre_step(arb, settings, 60.0f);
 
     for (int i = 0; i < arb.num_contacts; ++i)
         CHECK(arb.contacts[i].bias >= 0.0f);
@@ -197,9 +197,9 @@ TEST_CASE("arbiter.h: apply_impulse separates overlapping "
 {
     // Two dynamic boxes starting at the same position should be pushed apart
     // by the solver over a few steps.
-    thud::World<> world({ 0.0f, 0.0f }, { 20 }); // no gravity
+    mote::World<> world({ 0.0f, 0.0f }, { 20 }); // no gravity
 
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -228,7 +228,7 @@ TEST_CASE("arbiter.h: apply_impulse normal impulse is non-negative")
 {
     // The normal impulse constraint (pn >= 0) means bodies can only push,
     // never pull. After pre_step and apply_impulse, pn must be >= 0.
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -240,13 +240,13 @@ TEST_CASE("arbiter.h: apply_impulse normal impulse is non-negative")
     };
     b.position = { 0.4f, 0.0f };
 
-    thud::Arbiter arb = thud::make_arbiter(a, b);
+    mote::Arbiter arb = mote::make_arbiter(a, b);
     REQUIRE(arb.num_contacts > 0);
 
-    thud::Settings settings;
+    mote::Settings settings;
     settings.accumulate_impulses = true;
-    thud::pre_step(arb, settings, 60.0f);
-    thud::apply_impulse(arb, settings);
+    mote::pre_step(arb, settings, 60.0f);
+    mote::apply_impulse(arb, settings);
 
     for (int i = 0; i < arb.num_contacts; ++i)
         CHECK(arb.contacts[i].pn >= 0.0f);

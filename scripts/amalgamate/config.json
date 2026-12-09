@@ -1,0 +1,6 @@
+{
+  "project": "Mote",
+  "target": "single_include/mote/mote.h",
+  "sources": ["mote/mote.h"],
+  "include_paths": ["."]
+}

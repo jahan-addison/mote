@@ -6,15 +6,15 @@
  ****************************************************************************/
 
 #include <cstdio>      // for printf
-#include <thud/thud.h> // for World, Body
+#include <mote/mote.h> // for World, Body
 
 // A box falls for 2 seconds, and comes to rest on the floor.
 int main()
 {
-    thud::World<8, 2, 16> world({ 0.0f, -10.0f });
+    mote::World<8, 2, 16> world({ 0.0f, -10.0f });
 
-    thud::Body floor({ 10.0f, 1.0f });
-    thud::Body box({ 1.0f, 1.0f }, 2.0f);
+    mote::Body floor({ 10.0f, 1.0f });
+    mote::Body box({ 1.0f, 1.0f }, 2.0f);
     box.position = { 0.0f, 3.0f };
 
     world.add(floor);

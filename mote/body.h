@@ -9,7 +9,7 @@
 #pragma once
 
 #include <cfloat>      // for FLT_MAX
-#include <thud/math.h> // for Vec2
+#include <mote/math.h> // for Vec2
 
 /****************************************************************************
  * Body
@@ -24,8 +24,8 @@
  *
  *  Example:
  *
- *    thud::Body floor({ 10.0f, 1.0f });    // immovable
- *    thud::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
+ *    mote::Body floor({ 10.0f, 1.0f });    // immovable
+ *    mote::Body box({ 1.0f, 1.0f }, 2.0f); // 2 kg
  *    box.position = { 0.0f, 3.0f };
  *
  *    box.velocity = { 3.0f, 0.0f }; // at once, such as a jump
@@ -33,7 +33,7 @@
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 inline constexpr float k_immovable = FLT_MAX;
 
@@ -122,4 +122,4 @@ struct Body
     bool is_kinematic{ false };
 };
 
-} // namespace thud
+} // namespace mote

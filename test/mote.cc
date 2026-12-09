@@ -7,13 +7,13 @@
 
 #include <doctest/doctest.h> // for TEST_CASE, CHECK
 
-#include <thud/thud.h>
+#include <mote/mote.h>
 
-TEST_CASE("thud.h: language standard")
+TEST_CASE("mote.h: language standard")
 {
 #if defined(_MSVC_LANG)
-    CHECK(_MSVC_LANG == THUD_TEST_STANDARD);
+    CHECK(_MSVC_LANG == MOTE_TEST_STANDARD);
 #else
-    CHECK(__cplusplus == THUD_TEST_STANDARD);
+    CHECK(__cplusplus == MOTE_TEST_STANDARD);
 #endif
 }

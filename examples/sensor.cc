@@ -7,15 +7,15 @@
 
 #include <algorithm>   // for any_of
 #include <cstdio>      // for printf
-#include <thud/thud.h> // for World, Body, Arbiter
+#include <mote/mote.h> // for World, Body, Arbiter
 
-using World = thud::World<8, 1, 16>;
+using World = mote::World<8, 1, 16>;
 
-bool are_touching(World const& world, thud::Body const& a, thud::Body const& b)
+bool are_touching(World const& world, mote::Body const& a, mote::Body const& b)
 {
     auto const& arbiters = world.arbiters();
     return std::any_of(
-        arbiters.begin(), arbiters.end(), [&](thud::Arbiter const& arbiter) {
+        arbiters.begin(), arbiters.end(), [&](mote::Arbiter const& arbiter) {
             return (arbiter.body1 == &a and arbiter.body2 == &b) or
                    (arbiter.body1 == &b and arbiter.body2 == &a);
         });
@@ -26,14 +26,14 @@ int main()
 {
     World world({ 0.0f, -10.0f });
 
-    thud::Body floor({ 20.0f, 1.0f });
+    mote::Body floor({ 20.0f, 1.0f });
     floor.friction = 0.0f;
 
-    thud::Body player({ 1.0f, 1.0f }, 1.0f);
+    mote::Body player({ 1.0f, 1.0f }, 1.0f);
     player.position = { -4.0f, 1.0f };
     player.velocity = { 4.0f, 0.0f };
 
-    thud::Body coin({ 0.5f, 0.5f });
+    mote::Body coin({ 0.5f, 0.5f });
     coin.position = { 0.0f, 1.0f };
     coin.is_sensor = true;
 

@@ -19,14 +19,14 @@
  *
  *  Example:
  *
- *    thud::Mat22 quarter_turn(thud::k_pi / 2.0f);
- *    thud::Vec2 right(1.0f, 0.0f);
+ *    mote::Mat22 quarter_turn(mote::k_pi / 2.0f);
+ *    mote::Vec2 right(1.0f, 0.0f);
  *
  *    quarter_turn * right; // (0, 1)
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 inline constexpr float k_pi = 3.14159265358979323846264f;
 
@@ -217,4 +217,4 @@ constexpr float clamp(float a, float low, float high)
     return max_val(low, min_val(a, high));
 }
 
-} // namespace thud
+} // namespace mote

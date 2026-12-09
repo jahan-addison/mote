@@ -12,12 +12,12 @@
 #include <array>                // for array
 #include <cmath>                // for cos, fabs, sin
 #include <cstddef>              // for size_t
-#include <thud/arbiter.h>       // for Arbiter, make_arbiter
-#include <thud/body.h>          // for Body
-#include <thud/joint.h>         // for Joint, apply_impulse, pre_step
-#include <thud/math.h>          // for Vec2
-#include <thud/settings.h>      // for Settings
-#include <thud/static_vector.h> // for Static_Vector
+#include <mote/arbiter.h>       // for Arbiter, make_arbiter
+#include <mote/body.h>          // for Body
+#include <mote/joint.h>         // for Joint, apply_impulse, pre_step
+#include <mote/math.h>          // for Vec2
+#include <mote/settings.h>      // for Settings
+#include <mote/static_vector.h> // for Static_Vector
 
 /****************************************************************************
  * World
@@ -31,7 +31,7 @@
  *  Example:
  *
  *    // up to 8 bodies, 2 joints, and 16 contacts
- *    thud::World<8, 2, 16> world({ 0.0f, -10.0f });
+ *    mote::World<8, 2, 16> world({ 0.0f, -10.0f });
  *
  *    world.add(floor);
  *    world.add(box);
@@ -41,7 +41,7 @@
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 namespace detail {
 
@@ -356,4 +356,4 @@ class World
     std::size_t dropped_arbiters_{ 0 };
 };
 
-} // namespace thud
+} // namespace mote

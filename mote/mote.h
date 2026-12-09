@@ -7,27 +7,27 @@
 
 #pragma once
 
-#include <thud/arbiter.h>       // IWYU pragma: export
-#include <thud/body.h>          // IWYU pragma: export
-#include <thud/collide.h>       // IWYU pragma: export
-#include <thud/joint.h>         // IWYU pragma: export
-#include <thud/math.h>          // IWYU pragma: export
-#include <thud/settings.h>      // IWYU pragma: export
-#include <thud/static_vector.h> // IWYU pragma: export
-#include <thud/world.h>         // IWYU pragma: export
+#include <mote/arbiter.h>       // IWYU pragma: export
+#include <mote/body.h>          // IWYU pragma: export
+#include <mote/collide.h>       // IWYU pragma: export
+#include <mote/joint.h>         // IWYU pragma: export
+#include <mote/math.h>          // IWYU pragma: export
+#include <mote/settings.h>      // IWYU pragma: export
+#include <mote/static_vector.h> // IWYU pragma: export
+#include <mote/world.h>         // IWYU pragma: export
 
 /****************************************************************************
- * thud
+ * Mote
  *
  * A 2D physics engine for microcontrollers, derived from box2d-lite. It is
  * header-only, supports C++17 and later, and never allocates memory.
  *
  *  Example:
  *
- *    thud::World<> world({ 0.0f, -10.0f });
+ *    mote::World<> world({ 0.0f, -10.0f });
  *
- *    thud::Body floor({ 10.0f, 1.0f });
- *    thud::Body box({ 1.0f, 1.0f }, 2.0f);
+ *    mote::Body floor({ 10.0f, 1.0f });
+ *    mote::Body box({ 1.0f, 1.0f }, 2.0f);
  *    box.position = { 0.0f, 3.0f };
  *
  *    world.add(floor);

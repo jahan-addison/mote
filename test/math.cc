@@ -7,9 +7,9 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/math.h>
+#include <mote/math.h>
 
-using namespace thud;
+using namespace mote;
 
 TEST_CASE("math.h: Vec2 default constructor is zero")
 {

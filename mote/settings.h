@@ -15,12 +15,12 @@
  *
  *  Example:
  *
- *    thud::World<> world({ 0.0f, -10.0f });
+ *    mote::World<> world({ 0.0f, -10.0f });
  *    world.settings.iterations = 5;
  *
  ****************************************************************************/
 
-namespace thud {
+namespace mote {
 
 /**
  * @brief Solver settings of a World
@@ -37,4 +37,4 @@ struct Settings
     bool position_correction{ true };
 };
 
-} // namespace thud
+} // namespace mote

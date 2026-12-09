@@ -7,10 +7,10 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/body.h>
-#include <thud/joint.h>
-#include <thud/math.h>
-#include <thud/world.h>
+#include <mote/body.h>
+#include <mote/joint.h>
+#include <mote/math.h>
+#include <mote/world.h>
 
 #include <array>
 #include <cstddef>
@@ -19,14 +19,14 @@
 // A dynamic box falling toward a static floor.
 struct World_Fixture
 {
-    thud::Body floor;
-    thud::Body box;
-    thud::World<> world;
+    mote::Body floor;
+    mote::Body box;
+    mote::World<> world;
 
     World_Fixture()
         : world({ 0.0f, -10.0f }, { 10 })
     {
-        floor.shape = thud::Shape({ 10.0f, 0.5f });
+        floor.shape = mote::Shape({ 10.0f, 0.5f });
         floor.position = { 0.0f, -5.0f }; // static - default-constructed
 
         box.shape = {
@@ -44,8 +44,8 @@ struct World_Fixture
 
 TEST_CASE("world.h: World::add registers bodies")
 {
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
-    thud::Body a, b;
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::Body a, b;
     world.add(a);
     world.add(b);
     CHECK(world.bodies().size() == 2);
@@ -53,8 +53,8 @@ TEST_CASE("world.h: World::add registers bodies")
 
 TEST_CASE("world.h: World::add registers joints")
 {
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
-    thud::Body a, b;
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -66,16 +66,16 @@ TEST_CASE("world.h: World::add registers joints")
     b.position = { 2.0f, 0.0f };
     world.add(a);
     world.add(b);
-    thud::Joint j(a, b, { 1.0f, 0.0f });
+    mote::Joint j(a, b, { 1.0f, 0.0f });
     world.add(j);
     CHECK(world.joints().size() == 1);
 }
 
 TEST_CASE("world.h: World::clear empties bodies, joints, and arbiters")
 {
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
 
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -157,7 +157,7 @@ TEST_CASE_FIXTURE(World_Fixture,
 TEST_CASE_FIXTURE(World_Fixture,
     "world.h: World::step does not move static body")
 {
-    thud::Vec2 pos_before = floor.position;
+    mote::Vec2 pos_before = floor.position;
     world.step(1.0f / 60.0f);
     CHECK(floor.position.x == pos_before.x);
     CHECK(floor.position.y == pos_before.y);
@@ -168,10 +168,10 @@ TEST_CASE_FIXTURE(World_Fixture,
 TEST_CASE("world.h: World::step produces arbiter for "
           "overlapping bodies")
 {
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
 
     // place two dynamic boxes on top of each other
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -192,13 +192,13 @@ TEST_CASE("world.h: World::step produces arbiter for "
 
 TEST_CASE("world.h: World::step skips two static bodies")
 {
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
 
     // both bodies are default-constructed (static - inv_mass = 0)
-    thud::Body wall, floor;
-    wall.shape = thud::Shape({ 0.5f, 5.0f });
+    mote::Body wall, floor;
+    wall.shape = mote::Shape({ 0.5f, 5.0f });
     wall.position = { 0.0f, 0.0f };
-    floor.shape = thud::Shape({ 5.0f, 0.5f });
+    floor.shape = mote::Shape({ 5.0f, 0.5f });
     floor.position = { 0.0f, 0.0f }; // overlapping wall
 
     world.add(wall);
@@ -210,9 +210,9 @@ TEST_CASE("world.h: World::step skips two static bodies")
 
 TEST_CASE("world.h: World::step removes arbiter when bodies separate")
 {
-    thud::World<> world({ 0.0f, 0.0f }, { 10 }); // no gravity
+    mote::World<> world({ 0.0f, 0.0f }, { 10 }); // no gravity
 
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -240,14 +240,14 @@ TEST_CASE("world.h: World::step produces arbiters when bodies collide")
 {
     // drop a dynamic box directly onto a static floor that it is already
     // touching so contact is detected on the first step
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
 
-    thud::Body floor;
-    floor.shape = thud::Shape({ 10.0f, 0.5f });
+    mote::Body floor;
+    floor.shape = mote::Shape({ 10.0f, 0.5f });
     floor.position = { 0.0f,
         -0.4f }; // h_y=0.25 -> top at -0.15; box bottom at -0.25 -> 0.1 overlap
 
-    thud::Body box;
+    mote::Body box;
     box.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -266,13 +266,13 @@ TEST_CASE("world.h: World::step - dynamic box does not sink through "
 {
     // Run the simulation long enough for a falling box to sit and settle.
     // The box's final y position should be above the floor surface.
-    thud::World<> world({ 0.0f, -10.0f }, { 10 });
+    mote::World<> world({ 0.0f, -10.0f }, { 10 });
 
-    thud::Body floor;
-    floor.shape = thud::Shape({ 10.0f, 0.5f });
+    mote::Body floor;
+    floor.shape = mote::Shape({ 10.0f, 0.5f });
     floor.position = { 0.0f, -5.0f };
 
-    thud::Body box;
+    mote::Body box;
     box.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -295,9 +295,9 @@ TEST_CASE("world.h: World::step - dynamic box does not sink through "
 
 TEST_CASE("world.h: World::step keeps the velocity of two kinematic bodies")
 {
-    thud::World<> world({ 0.0f, -10.0f });
+    mote::World<> world({ 0.0f, -10.0f });
 
-    thud::Body a, b;
+    mote::Body a, b;
     a.is_kinematic = true;
     a.position = { -0.9f, 0.0f };
     a.velocity = { 1.0f, 0.0f };
@@ -317,9 +317,9 @@ TEST_CASE("world.h: World::step finds a kinematic body and a wall in any order")
 {
     for (bool wall_first : { true, false }) {
         CAPTURE(wall_first);
-        thud::World<> world({ 0.0f, -10.0f });
+        mote::World<> world({ 0.0f, -10.0f });
 
-        thud::Body wall, bullet;
+        mote::Body wall, bullet;
         bullet.is_kinematic = true;
         bullet.position = { -0.9f, 0.0f };
         bullet.velocity = { 1.0f, 0.0f };
@@ -343,13 +343,13 @@ TEST_CASE("world.h: World::step does not depend on the address of a body")
     // a leaning stack, with its bodies in memory forwards and backwards
     auto run = [](bool reverse) {
         constexpr std::size_t k_size = 7;
-        std::array<thud::Body, k_size> memory;
-        auto at = [&](std::size_t i) -> thud::Body& {
+        std::array<mote::Body, k_size> memory;
+        auto at = [&](std::size_t i) -> mote::Body& {
             return memory[reverse ? k_size - 1 - i : i];
         };
 
-        thud::World<> world({ 0.0f, -10.0f });
-        at(0).shape = thud::Shape({ 20.0f, 1.0f });
+        mote::World<> world({ 0.0f, -10.0f });
+        at(0).shape = mote::Shape({ 20.0f, 1.0f });
         world.add(at(0));
         for (std::size_t i = 1; i < k_size; ++i) {
             auto n = static_cast<float>(i);
@@ -369,8 +369,8 @@ TEST_CASE("world.h: World::step does not depend on the address of a body")
         return at(k_size - 1);
     };
 
-    thud::Body forwards = run(false);
-    thud::Body backwards = run(true);
+    mote::Body forwards = run(false);
+    mote::Body backwards = run(true);
 
     CHECK(forwards.position.x == backwards.position.x);
     CHECK(forwards.position.y == backwards.position.y);
@@ -379,12 +379,12 @@ TEST_CASE("world.h: World::step does not depend on the address of a body")
 
 TEST_CASE("world.h: World::add returns false when the world is full")
 {
-    thud::World<2, 1, 1> world({ 0.0f, 0.0f });
-    thud::Body a({ 1.0f, 1.0f }, 1.0f);
-    thud::Body b;
-    thud::Body c;
-    thud::Joint j(a, b, { 0.0f, 0.0f });
-    thud::Joint k(a, b, { 1.0f, 0.0f });
+    mote::World<2, 1, 1> world({ 0.0f, 0.0f });
+    mote::Body a({ 1.0f, 1.0f }, 1.0f);
+    mote::Body b;
+    mote::Body c;
+    mote::Joint j(a, b, { 0.0f, 0.0f });
+    mote::Joint k(a, b, { 1.0f, 0.0f });
 
     CHECK(world.add(a));
     CHECK(world.add(b));
@@ -397,9 +397,9 @@ TEST_CASE("world.h: World::add returns false when the world is full")
 
 TEST_CASE("world.h: World::add returns false for the same body or joint")
 {
-    thud::World<> world({ 0.0f, 0.0f });
-    thud::Body a, b;
-    thud::Joint j(a, b, { 0.0f, 0.0f });
+    mote::World<> world({ 0.0f, 0.0f });
+    mote::Body a, b;
+    mote::Joint j(a, b, { 0.0f, 0.0f });
 
     CHECK(world.add(a));
     CHECK_FALSE(world.add(a));
@@ -412,9 +412,9 @@ TEST_CASE("world.h: World::add returns false for the same body or joint")
 
 TEST_CASE("world.h: World::add returns false for a joint without its bodies")
 {
-    thud::World<> world({ 0.0f, 0.0f });
-    thud::Body a, b;
-    thud::Joint j(a, b, { 0.0f, 0.0f });
+    mote::World<> world({ 0.0f, 0.0f });
+    mote::Body a, b;
+    mote::Joint j(a, b, { 0.0f, 0.0f });
 
     CHECK_FALSE(world.add(j));
     world.add(a);
@@ -425,12 +425,12 @@ TEST_CASE("world.h: World::add returns false for a joint without its bodies")
 
 TEST_CASE("world.h: World::remove a body with its contacts and joints")
 {
-    thud::World<> world({ 0.0f, 0.0f });
-    thud::Body a({ 1.0f, 1.0f }, 1.0f);
-    thud::Body b({ 1.0f, 1.0f }, 1.0f);
-    thud::Body c({ 1.0f, 1.0f }, 1.0f);
-    thud::Joint ab(a, b, { 0.0f, 0.0f });
-    thud::Joint bc(b, c, { 0.0f, 0.0f });
+    mote::World<> world({ 0.0f, 0.0f });
+    mote::Body a({ 1.0f, 1.0f }, 1.0f);
+    mote::Body b({ 1.0f, 1.0f }, 1.0f);
+    mote::Body c({ 1.0f, 1.0f }, 1.0f);
+    mote::Joint ab(a, b, { 0.0f, 0.0f });
+    mote::Joint bc(b, c, { 0.0f, 0.0f });
 
     world.add(a);
     world.add(b);
@@ -453,9 +453,9 @@ TEST_CASE("world.h: World::remove a body with its contacts and joints")
 
 TEST_CASE("world.h: World::remove a joint")
 {
-    thud::World<> world({ 0.0f, 0.0f });
-    thud::Body a, b;
-    thud::Joint j(a, b, { 0.0f, 0.0f });
+    mote::World<> world({ 0.0f, 0.0f });
+    mote::Body a, b;
+    mote::Joint j(a, b, { 0.0f, 0.0f });
     world.add(a);
     world.add(b);
     world.add(j);
@@ -469,8 +469,8 @@ TEST_CASE("world.h: World::remove a joint")
 TEST_CASE("world.h: World::dropped_arbiters")
 {
     // 4 overlapping bodies are 6 contacts
-    thud::World<4, 1, 2> world({ 0.0f, 0.0f });
-    std::array<thud::Body, 4> bodies;
+    mote::World<4, 1, 2> world({ 0.0f, 0.0f });
+    std::array<mote::Body, 4> bodies;
     for (auto& body : bodies) {
         body.shape = {
             { 1.0f, 1.0f },
@@ -492,8 +492,8 @@ TEST_CASE("world.h: World::dropped_arbiters")
 
 TEST_CASE("world.h: World::settings are separate for each world")
 {
-    thud::World<> a({ 0.0f, 0.0f });
-    thud::World<> b({ 0.0f, 0.0f });
+    mote::World<> a({ 0.0f, 0.0f });
+    mote::World<> b({ 0.0f, 0.0f });
     a.settings.warm_starting = false;
     CHECK_FALSE(a.settings.warm_starting);
     CHECK(b.settings.warm_starting);
@@ -501,12 +501,12 @@ TEST_CASE("world.h: World::settings are separate for each world")
 
 TEST_CASE("world.h: World::step skips a joint between two immovable bodies")
 {
-    thud::World<> world({ 0.0f, -10.0f });
-    thud::Body a;
-    thud::Body b;
+    mote::World<> world({ 0.0f, -10.0f });
+    mote::Body a;
+    mote::Body b;
     b.is_kinematic = true;
     b.velocity = { 1.0f, 0.0f };
-    thud::Joint j(a, b, { 0.0f, 0.0f });
+    mote::Joint j(a, b, { 0.0f, 0.0f });
     world.add(a);
     world.add(b);
     world.add(j);
@@ -518,15 +518,15 @@ TEST_CASE("world.h: World::step skips a joint between two immovable bodies")
 
 TEST_CASE("world.h: World::step erases the contact of two bodies made static")
 {
-    thud::World<> world({ 0.0f, 0.0f });
-    thud::Body a({ 1.0f, 1.0f }, 1.0f);
-    thud::Body b;
+    mote::World<> world({ 0.0f, 0.0f });
+    mote::Body a({ 1.0f, 1.0f }, 1.0f);
+    mote::Body b;
     world.add(a);
     world.add(b);
     world.step(0.0f);
     REQUIRE(world.arbiters().size() == 1);
 
-    a.shape = thud::Shape({ 1.0f, 1.0f });
+    a.shape = mote::Shape({ 1.0f, 1.0f });
     world.step(0.0f);
     CHECK(world.arbiters().empty());
 }

@@ -7,25 +7,25 @@
 
 #include <doctest/doctest.h>
 
-#include <thud/body.h>
-#include <thud/joint.h>
-#include <thud/math.h>
-#include <thud/settings.h>
-#include <thud/world.h>
+#include <mote/body.h>
+#include <mote/joint.h>
+#include <mote/math.h>
+#include <mote/settings.h>
+#include <mote/world.h>
 
 #include <cmath>
 
-using namespace thud;
+using namespace mote;
 
 // Two dynamic boxes placed symmetrically around a pin at the origin.
 // With no gravity, only the joint acts.
 struct Joint_Fixture
 {
-    thud::Body a{
+    mote::Body a{
         { 0.5f, 0.5f },
         1.0f
     };
-    thud::Body b{
+    mote::Body b{
         { 0.5f, 0.5f },
         1.0f
     };
@@ -37,7 +37,7 @@ struct Joint_Fixture
     }
 
     // anchor at origin: 1 unit from each body's center
-    thud::Joint make_pin()
+    mote::Joint make_pin()
     {
         return {
             a, b, { 0.0f, 0.0f }
@@ -47,7 +47,7 @@ struct Joint_Fixture
 
 TEST_CASE_FIXTURE(Joint_Fixture, "joint.h: Joint constructor stores its bodies")
 {
-    thud::Joint pin = make_pin();
+    mote::Joint pin = make_pin();
     CHECK(&pin.body1 == &a);
     CHECK(&pin.body2 == &b);
 }
@@ -55,7 +55,7 @@ TEST_CASE_FIXTURE(Joint_Fixture, "joint.h: Joint constructor stores its bodies")
 TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: Joint constructor computes correct local anchors")
 {
-    thud::Joint pin = make_pin();
+    mote::Joint pin = make_pin();
     // a is at (-1, 0) and anchor is at (0, 0), rotation is 0
     // local_anchor for a = rot_t * (anchor - a.position) = (1, 0)
     // local_anchor for b = rot_t * (anchor - b.position) = (-1, 0)
@@ -68,7 +68,7 @@ TEST_CASE_FIXTURE(Joint_Fixture,
 TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: Joint constructor resets accumulated impulse to zero")
 {
-    thud::Joint pin = make_pin();
+    mote::Joint pin = make_pin();
     CHECK(pin.P.x == 0.0f);
     CHECK(pin.P.y == 0.0f);
 }
@@ -76,7 +76,7 @@ TEST_CASE_FIXTURE(Joint_Fixture,
 TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: Joint constructor initializes default bias_factor and softness")
 {
-    thud::Joint pin = make_pin();
+    mote::Joint pin = make_pin();
     CHECK(pin.bias_factor == doctest::Approx(0.2f));
     CHECK(pin.softness == doctest::Approx(0.0f));
 }
@@ -85,7 +85,7 @@ TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: Joint constructor local anchors are in body-local space")
 {
     // rotate a by 90 degrees and re-set; the local anchor should change
-    thud::Body c;
+    mote::Body c;
     c.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -93,14 +93,14 @@ TEST_CASE_FIXTURE(Joint_Fixture,
     c.position = { -1.0f, 0.0f };
     c.rotation = k_pi / 2.0f;
 
-    thud::Body d;
+    mote::Body d;
     d.shape = {
         { 0.5f, 0.5f },
         1.0f
     };
     d.position = { 1.0f, 0.0f };
 
-    thud::Joint pin2(c, d, { 0.0f, 0.0f });
+    mote::Joint pin2(c, d, { 0.0f, 0.0f });
 
     // With c rotated 90 degrees, the anchor offset (1, 0) in world space
     // should be expressed as (0, -1) in c's local frame
@@ -113,10 +113,10 @@ TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: pre_step builds a non-degenerate effective mass "
     "matrix")
 {
-    thud::Joint pin = make_pin();
-    thud::Settings settings;
+    mote::Joint pin = make_pin();
+    mote::Settings settings;
     float inv_dt = 60.0f;
-    thud::pre_step(pin, settings, inv_dt);
+    mote::pre_step(pin, settings, inv_dt);
 
     // M = K^-1 where K is the generalized mass of the constraint.
     // det(M) != 0 means it is invertible and the constraint can be solved.
@@ -127,9 +127,9 @@ TEST_CASE_FIXTURE(Joint_Fixture,
 TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: pre_step rotates local anchors to world space")
 {
-    thud::Joint pin = make_pin();
-    thud::Settings settings;
-    thud::pre_step(pin, settings, 60.0f);
+    mote::Joint pin = make_pin();
+    mote::Settings settings;
+    mote::pre_step(pin, settings, 60.0f);
     // body rotations are 0, so r1 == local_anchor1 and r2 == local_anchor2
     CHECK(pin.r1.x == doctest::Approx(pin.local_anchor1.x).epsilon(1e-5f));
     CHECK(pin.r1.y == doctest::Approx(pin.local_anchor1.y).epsilon(1e-5f));
@@ -141,12 +141,12 @@ TEST_CASE_FIXTURE(Joint_Fixture,
     "joint.h: pre_step bias is zero when constraint is already "
     "satisfied")
 {
-    thud::Joint pin = make_pin();
+    mote::Joint pin = make_pin();
     // At construction both anchor points are already coincident at the origin,
     // so dp = p2 - p1 = 0 and bias should be zero
-    thud::Settings settings;
+    mote::Settings settings;
     settings.position_correction = true;
-    thud::pre_step(pin, settings, 60.0f);
+    mote::pre_step(pin, settings, 60.0f);
     CHECK(pin.bias.x == doctest::Approx(0.0f).epsilon(1e-6f));
     CHECK(pin.bias.y == doctest::Approx(0.0f).epsilon(1e-6f));
 }
@@ -154,10 +154,10 @@ TEST_CASE_FIXTURE(Joint_Fixture,
 TEST_CASE("joint.h: pre_step bias is non-zero when anchor "
           "points have drifted")
 {
-    thud::Settings settings;
+    mote::Settings settings;
     settings.position_correction = true;
 
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -171,10 +171,10 @@ TEST_CASE("joint.h: pre_step bias is non-zero when anchor "
     b.position = { 2.0f, 0.0f };
 
     // set with a and b at their current positions, then move a to drift
-    thud::Joint pin(a, b, { 0.0f, 0.0f });
+    mote::Joint pin(a, b, { 0.0f, 0.0f });
     a.position = { -3.0f, 0.0f }; // drift a 1 unit further
 
-    thud::pre_step(pin, settings, 60.0f);
+    mote::pre_step(pin, settings, 60.0f);
 
     // p1 = a.position + r1 is now at (-2, 0) instead of (0, 0)
     // dp = p2 - p1 != 0, so bias should be non-zero
@@ -191,9 +191,9 @@ TEST_CASE("joint.h: Joint constraint keeps anchor points close after "
     // corrected most of the drift - the two world-space anchor points should
     // still be close to each other.
 
-    thud::World<> world({ 0.0f, 0.0f }, { 20 });
+    mote::World<> world({ 0.0f, 0.0f }, { 20 });
 
-    thud::Body a, b;
+    mote::Body a, b;
     a.shape = {
         { 0.5f, 0.5f },
         1.0f
@@ -205,7 +205,7 @@ TEST_CASE("joint.h: Joint constraint keeps anchor points close after "
     };
     b.position = { 1.0f, 0.0f };
 
-    thud::Joint pin(a, b, { 0.0f, 0.0f });
+    mote::Joint pin(a, b, { 0.0f, 0.0f });
 
     world.add(a);
     world.add(b);
@@ -239,8 +239,8 @@ TEST_CASE("joint.h: Joint with stiffer bias_factor corrects drift faster")
     //   factor=0.1: error * (0.9)^5 ≈ 59 %
 
     auto run = [](float factor) -> float {
-        thud::World<> world({ 0.0f, 0.0f }, { 10 });
-        thud::Body a, b;
+        mote::World<> world({ 0.0f, 0.0f }, { 10 });
+        mote::Body a, b;
         a.shape = {
             { 0.5f, 0.5f },
             1.0f
@@ -252,7 +252,7 @@ TEST_CASE("joint.h: Joint with stiffer bias_factor corrects drift faster")
         };
         b.position = { 1.0f, 0.0f };
 
-        thud::Joint pin(a, b, { 0.0f, 0.0f }); // local_anchor2 = {-1, 0}
+        mote::Joint pin(a, b, { 0.0f, 0.0f }); // local_anchor2 = {-1, 0}
         pin.bias_factor = factor;
 
         // Teleport b to introduce ~1.5-unit error at the pin.
